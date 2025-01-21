@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import LottieFile from './LottieFile';
 import SideBar from './SideBar.js';
 import { Card, CardBody, Input, Typography, Button, Chip, DialogBody, DialogFooter, Dialog, DialogHeader } from '@material-tailwind/react';
@@ -81,31 +81,35 @@ const LeadsDistribution = () => {
     dispatch(fetchEmployeesDetails());
   }, [dispatch]);
 
-  const fetchMatchedLeads = useCallback(async () => {
+  const fetchMatchedLeads = async () => {
     try {
+      if (!Employee_Id) {
+        console.error("Employee_Id not found!");
+        return;
+      }
       const token = localStorage.getItem("Access Token");
-      const { data: leads } = await axios.get(`${config.hostedUrl}/leads/fetchLeads/${Employee_Id}`, {
-        headers: {
-          Authorization: token
+      const response = await axios.get(
+        `${config.hostedUrl}/leads/fetchLeads/${Employee_Id}`,
+        {
+          headers: {
+            Authorization: token,
+          },
         }
-      });
+      );
+  
+      const leads = response.data;
       setMatchedLeads(leads);
-
-      // Set disabled state for leads that have non-empty statuses
-      const disabledLeadsMap = leads.reduce((acc, lead) => {
-        if (lead.status) { // If the lead status is not empty
-          acc[lead.id] = true;
-        }
+  
+      const disabledLeadsMap = leads.reduce((acc, { id, status }) => {
+        if (status) acc[id] = true;
         return acc;
       }, {});
       setDisabledLeads(disabledLeadsMap);
-
-      // Store the disabled leads in localStorage
-      localStorage.setItem('disabledLeads', JSON.stringify(disabledLeadsMap));
+      localStorage.setItem("disabledLeads", JSON.stringify(disabledLeadsMap));
     } catch (error) {
-      console.error('Error fetching matched leads:', error.message);
+      console.error("Error fetching matched leads:", error.message);
     }
-  }, [Employee_Id]); // Memoize based on Employee_Id
+  };
 
 
   // Load disabledLeads from localStorage and fetch matched leads when the component mounts

@@ -3,6 +3,8 @@ import SideBar from './SideBar';
 import LottieFile from './LottieFile';
 import { Button, Card, CardBody, Chip, Input, Typography } from '@material-tailwind/react';
 import { ArrowRightCircleIcon, MagnifyingGlassIcon, CheckCircleIcon, ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/solid';
+import { useSelector } from 'react-redux';
+
 
 const TABLE_HEAD = ["Time", "Student Name", "Contact", "State", "College", "Interested Domain", "Experience"];
 
@@ -292,6 +294,17 @@ const LeadGen = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10); // No. of rows per page
   const [indexOfLastRow, setIndexOfLastRow] = useState(currentPage * rowsPerPage);
   const [indexOfFirstRow, setIndexOfFirstRow] = useState(indexOfLastRow - rowsPerPage);
+  const [copied, setCopied] = useState(false);
+
+  const allDetails = useSelector(state => state.employeesDetails);
+  const { Referral_Link } = allDetails.data || {};
+ 
+  const handleCopy = (link) => {
+    navigator.clipboard.writeText(link);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000); // Hide the "Copied!" message after 2 seconds
+  };
+
 
   const filteredRows = TABLE_ROWS.filter((row) => {
     const searchLower = searchQuery.toLowerCase();
@@ -431,6 +444,16 @@ const LeadGen = () => {
                   </option>
                 ))}
               </select>
+              <Typography variant="md" color="blue-gray" className="whitespace-nowrap">
+                Referral Link: 
+                <span
+                  className="text-blue-700 ml-1 underline cursor-pointer"
+                  onClick={() => handleCopy(Referral_Link)}
+                  title="Click to copy"
+                >{Referral_Link}
+                </span>
+                {copied && <span className="text-green-500 ml-1">Copied!</span>}
+              </Typography>
             </div>
           </div>
 

@@ -96,10 +96,8 @@ const LeadsDistribution = () => {
           },
         }
       );
-  
       const leads = response.data;
       setMatchedLeads(leads);
-  
       const disabledLeadsMap = leads.reduce((acc, { id, status }) => {
         if (status) acc[id] = true;
         return acc;

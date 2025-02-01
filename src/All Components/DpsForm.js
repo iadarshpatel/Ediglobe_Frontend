@@ -609,6 +609,7 @@ const DpsForm = () => {
                                         <select {...register("amountPitched", { required: true })} className="w-full py-2.5 pl-12 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
                                             disabled={isSubmitting} >
                                             <option value="">Choose Amount</option>
+                                            <option value="1000">1000</option>
                                             <option value="3500">3500</option>
                                             <option value="4000">4000</option>
                                             <option value="4500">4500</option>

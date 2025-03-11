@@ -92,7 +92,7 @@ const Login = () => {
                 setTimeout(() => {
                     setLoading(false);
                     navigate('/CheckPayments', { replace: true });
-                }, 2000);
+                }, 3000);
             } else {
                 throw new Error();
             }

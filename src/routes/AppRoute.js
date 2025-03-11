@@ -39,6 +39,7 @@ const ROUTE_ROLES = {
 // Route configurations
 const ROUTES = {
   public: [
+    { path: "/", element: Employeelogin, roles: ROUTE_ROLES.allRoles },
     { path: "/Employeelogin", element: Employeelogin, roles: ROUTE_ROLES.allRoles },
     { path: "/testingapi", element: LeadsList, roles: ROUTE_ROLES.allRoles }
   ],

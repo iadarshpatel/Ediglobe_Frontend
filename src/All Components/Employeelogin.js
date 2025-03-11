@@ -9,7 +9,7 @@ import loti2 from '../assets/loti_file.json'
 import Typewriter from 'typewriter-effect';
 import config from "../config.js";
 import './style.css';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { setRole } from './redux/slice/roles.js';
 
 const Login = () => {
@@ -19,13 +19,15 @@ const Login = () => {
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const logOutTimer = 7200000;
     const logoutTimerRef = useRef(null);
+    const logOutTimer = 7200000; // 2 hours
     const [showAnimation, setShowAnimation] = useState(window.innerWidth >= 600);
+    const roleFromStore = useSelector(state => state.role); // Get role from Redux store
 
     useEffect(() => {
         const isLoggedIn = localStorage.getItem('isLoggedIn');
         const loginTime = localStorage.getItem('loginTime');
+        const savedRole = localStorage.getItem('Role');
 
         if (isLoggedIn && loginTime) {
             const currentTime = new Date().getTime();
@@ -35,12 +37,18 @@ const Login = () => {
                 handleLogout(); // Auto logout if the time elapsed exceeds the logout timer
             } else {
                 const timeRemaining = logOutTimer - timeElapsed;
-                setTimeout(handleLogout, timeRemaining); // Set timeout for remaining time
+                setTimeout(handleLogout, timeRemaining);
             }
         }
+
         if (isLoggedIn) {
+            // If role is not in Redux, fetch from localStorage
+            if (!roleFromStore && savedRole) {
+                dispatch(setRole({ role: savedRole }));
+            }
             navigate('/CheckPayments', { replace: true });
         }
+
         const handleResize = () => {
             setShowAnimation(window.innerWidth >= 600);
         };
@@ -48,7 +56,7 @@ const Login = () => {
         return () => {
             window.removeEventListener('resize', handleResize);
         };
-    }, [navigate]);
+    }, [navigate, dispatch, roleFromStore]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -63,34 +71,30 @@ const Login = () => {
 
         try {
             const response = await axios.post(`${config.hostedUrl}/employee/auth/login`, { employeeCode, password });
+
             if (response.status === 200) {
-                const token = response.data.token;
+                const { token, Role, Employee_Name } = response.data;
+                
                 localStorage.setItem("Access Token", token);
+                localStorage.setItem('isLoggedIn', 'true');
+                localStorage.setItem('employeeId', employeeCode);
+                localStorage.setItem('Employee_Name', Employee_Name);
+                localStorage.setItem('Role', Role); // Store Role in localStorage
+                localStorage.setItem('loginTime', new Date().getTime());
 
-                // Fetch role from API response and dispatch to Redux
-                const role = response.data.Role;
-                dispatch(setRole({ role }));
+                dispatch(setRole({ role: Role })); // Dispatch Role to Redux
 
-                // Clear existing timer if any
                 if (logoutTimerRef.current) {
                     clearTimeout(logoutTimerRef.current);
                 }
-                // Set new logout timer
                 logoutTimerRef.current = setTimeout(handleLogout, logOutTimer);
-                const loginTime = new Date().getTime();
-                localStorage.setItem('isLoggedIn', true);
-                localStorage.setItem('employeeId', employeeCode);
-                localStorage.setItem('Employee_Name', response.data.Employee_Name);
-                localStorage.setItem('loginTime', loginTime);
 
                 setTimeout(() => {
                     setLoading(false);
                     navigate('/CheckPayments', { replace: true });
                 }, 2000);
             } else {
-                setError('Invalid Employee Code or Password');
-                setLoading(false);
-                setTimeout(() => setError(''), 5000);
+                throw new Error();
             }
         } catch (err) {
             console.error('Login error:', err);
@@ -105,10 +109,10 @@ const Login = () => {
         localStorage.removeItem('isLoggedIn');
         localStorage.removeItem('employeeId');
         localStorage.removeItem('Employee_Name');
+        localStorage.removeItem('Role');
         localStorage.removeItem('loginTime');
         navigate('/Employeelogin', { replace: true });
     };
-
 
     const defaultOptions = {
         loop: true,

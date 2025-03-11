@@ -9,14 +9,15 @@ import loti2 from '../assets/loti_file.json'
 import Typewriter from 'typewriter-effect';
 import config from "../config.js";
 import './style.css';
+import { useDispatch } from 'react-redux';
+import { setRole } from './redux/slice/roles.js';
 
-
-function Login() {
+const Login = () => {
     const navigate = useNavigate();
+    const dispatch = useDispatch();
     const [employeeCode, setEmployeeCode] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
-    const [showButton, setShowButton] = useState(false);
     const [error, setError] = useState('');
     const logOutTimer = 7200000;
     const logoutTimerRef = useRef(null);
@@ -25,11 +26,11 @@ function Login() {
     useEffect(() => {
         const isLoggedIn = localStorage.getItem('isLoggedIn');
         const loginTime = localStorage.getItem('loginTime');
-        
+
         if (isLoggedIn && loginTime) {
             const currentTime = new Date().getTime();
             const timeElapsed = currentTime - parseInt(loginTime, 10);
-    
+
             if (timeElapsed >= logOutTimer) {
                 handleLogout(); // Auto logout if the time elapsed exceeds the logout timer
             } else {
@@ -53,7 +54,6 @@ function Login() {
         e.preventDefault();
         setError('');
         setLoading(true);
-        setShowButton(false);
 
         if (!employeeCode || !password) {
             setError('Please fill in both fields');
@@ -63,19 +63,20 @@ function Login() {
 
         try {
             const response = await axios.post(`${config.hostedUrl}/employee/auth/login`, { employeeCode, password });
-
             if (response.status === 200) {
                 const token = response.data.token;
                 localStorage.setItem("Access Token", token);
+
+                // Fetch role from API response and dispatch to Redux
+                const role = response.data.Role;
+                dispatch(setRole({ role }));
 
                 // Clear existing timer if any
                 if (logoutTimerRef.current) {
                     clearTimeout(logoutTimerRef.current);
                 }
-
                 // Set new logout timer
                 logoutTimerRef.current = setTimeout(handleLogout, logOutTimer);
-
                 const loginTime = new Date().getTime();
                 localStorage.setItem('isLoggedIn', true);
                 localStorage.setItem('employeeId', employeeCode);
@@ -84,7 +85,6 @@ function Login() {
 
                 setTimeout(() => {
                     setLoading(false);
-                    setShowButton(true);
                     navigate('/CheckPayments', { replace: true });
                 }, 2000);
             } else {
@@ -101,12 +101,14 @@ function Login() {
     };
 
     const handleLogout = () => {
+        localStorage.removeItem('Access Token');
         localStorage.removeItem('isLoggedIn');
         localStorage.removeItem('employeeId');
         localStorage.removeItem('Employee_Name');
         localStorage.removeItem('loginTime');
         navigate('/Employeelogin', { replace: true });
     };
+
 
     const defaultOptions = {
         loop: true,
@@ -117,7 +119,7 @@ function Login() {
         }
     };
 
-    return ( 
+    return (
         <div className='h-full p-4'>
             <section className="mt-12 h-full flex items-center">
                 <div className="container mx-auto flex flex-col lg:flex-row w-full max-w-screen-xl h-full">

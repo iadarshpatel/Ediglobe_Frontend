@@ -1,11 +1,12 @@
-import {Typography } from '@material-tailwind/react';
+import { Typography } from '@material-tailwind/react';
 import React from 'react';
 import errorImg from '../assets/error.webp';
 import { BellSlashIcon } from '@heroicons/react/24/solid';
 
 const Page404 = () => {
+
   return (
-    <div className="mx-auto grid place-items-center text-center">
+    <div className="p-2 h-screen flex flex-col justify-center items-center text-center">
       <div>
       <div className="flex justify-center">
           <img src={errorImg} alt="Error_Img" className="w-96 h-96" />

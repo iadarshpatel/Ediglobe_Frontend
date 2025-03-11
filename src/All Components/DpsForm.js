@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import SideBar from './SideBar';
 import LottieFile from './LottieFile';
 import config from '../config';
 import { Button, Card, Chip, Dialog, DialogBody, DialogFooter, DialogHeader, Typography } from '@material-tailwind/react';
@@ -17,17 +16,17 @@ import axios from 'axios';
 import { Hourglass } from 'react-loader-spinner';
 
 const DpsForm = () => {
-    const { register, handleSubmit, setValue, reset, formState: { errors, isSubmitting } } = useForm();
-
-    const dispatch = useDispatch();
-    const allDetails = useSelector(state => state.employeesDetails);
-    const { Employee_Id, Employee_Name } = allDetails.data || {};
     const [studentPersonalEmail, setStudentPersonalEmail] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState(null);
     const [dpsFormData, setDpsFormData] = useState(null);
     const [size, setSize] = useState(false);
+
     const handleOpen = (value) => setSize(value);
+    const allDetails = useSelector(state => state.employeesDetails);
+    const { Employee_Id, Employee_Name } = allDetails.data || {};
+    const dispatch = useDispatch();
+    const { register, handleSubmit, setValue, reset, formState: { errors, isSubmitting } } = useForm();
 
     const [employeeDetails, setEmployeeDetails] = useState({
         Employee_Id: '',
@@ -124,11 +123,10 @@ const DpsForm = () => {
 
     return (
         <>
-            <div className="flex h-full mt-1 opacity-1">
+            <div className="flex w-full h-full mt-1 opacity-1">
                 <LottieFile />
-                <SideBar />
                 <Card className="h-full w-full mx-2 opacity-1 bg-custom shadow-none">
-                    <div className="w-full flex flex-col sm:flex-row gap-2 mt-1 pt-3 pb-4 z-10 px-4 rounded-border bg-transparent">
+                    <div className="w-full flex flex-col sm:flex-row gap-2 mt-1 pt-3 z-10 px-4 rounded-border bg-transparent">
                         <div className="w-full sm:w-1/2 p-3 mb-3 rounded-border">
                             <Typography variant="md" color="blue-gray" className="font-bold">
                                 Daily Payment Form📝:
@@ -160,7 +158,7 @@ const DpsForm = () => {
                             <Typography variant="md" color="blue-gray" className="font-bold">
                                 Check your DPS Status:
                             </Typography>
-                            <div className="relative flex flex-col gap-3 md:flex-row items-center w-full">
+                            <div className="relative flex flex-col gap-2 md:flex-row items-center w-full">
                                 <div className="relative w-full">
                                     <FaUserCheck className="absolute left-3 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg bg-blue-gray-50 text-black" />
                                     <input
@@ -239,15 +237,14 @@ const DpsForm = () => {
                             {!dpsFormData?.length > 0 && (
                                 <Typography variant="sm" className="font-normal text-black opacity-80 mt-2">
                                     <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note:</b>
-                                    <span> Use your lead’s <mark>email address</mark> to check the current DPS status and the date when the DPS was filled🔍.</span>
+                                    <span> Use your lead’s <mark>email address</mark> to check the current DPS status🔍.</span>
                                 </Typography>
                             )}
                             {dpsFormData?.length > 0 ? (
                                 <div className="mt-1 flex flex-col sm:flex-row justify-between items-center">
                                     <Typography
                                         variant="sm"
-                                        className="font-normal text-green-700 opacity-90 mt-2 text-center sm:text-left"
-                                    >
+                                        className="font-normal text-green-700 opacity-90 mt-2 text-center sm:text-left">
                                         Successfully found the data, click to <strong
                                             onClick={() => handleOpen("md")}
                                             className="cursor-pointer text-black font-semibold"
@@ -256,7 +253,7 @@ const DpsForm = () => {
                                     </Typography>
                                     <button
                                         onClick={() => { setDpsFormData([]); setError(null); }}
-                                        className="mt-4 sm:mt-0 border border-red-300 rounded-lg px-4 py-1.5 text-red-600 bg-white hover:bg-red-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-red-700"
+                                        className="w-full md:w-auto mt-4 sm:mt-0 border border-red-300 rounded-lg px-5 py-1.5 text-red-600 bg-white hover:bg-red-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-red-700"
                                     >
                                         Clear
                                     </button>
@@ -609,7 +606,6 @@ const DpsForm = () => {
                                         <select {...register("amountPitched", { required: true })} className="w-full py-2.5 pl-12 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
                                             disabled={isSubmitting} >
                                             <option value="">Choose Amount</option>
-                                            <option value="1199">1199</option>
                                             <option value="2000">2000</option>
                                             <option value="3000">3000</option>
                                             <option value="3500">3500</option>
@@ -683,7 +679,7 @@ const DpsForm = () => {
                                 </div>
                             </div>
                             <input type="submit" className={`bg-black text-white p-3 w-32 rounded-lg cursor-pointer ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""
-                                }`} disabled={isSubmitting} value={isSubmitting ? "Submitting..." : "Submit"} />
+                                }`} value={isSubmitting ? "Submitting..." : "Submit"} />
                         </form>
                     </div>
                 </Card>

@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import LottieFile from './LottieFile';
-import SideBar from './SideBar.js';
 import { Card, CardBody, Input, Typography, Button, Chip, DialogBody, DialogFooter, Dialog, DialogHeader } from '@material-tailwind/react';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/solid';
 import useSWR from 'swr';
@@ -83,11 +82,12 @@ const LeadsDistribution = () => {
 
   const fetchMatchedLeads = async () => {
     try {
+      const token = localStorage.getItem("Access Token");
       if (!Employee_Id) {
         console.error("Employee_Id not found!");
         return;
       }
-      const token = localStorage.getItem("Access Token");
+
       const response = await axios.get(
         `${config.hostedUrl}/leads/fetchLeads/${Employee_Id}`,
         {
@@ -96,12 +96,15 @@ const LeadsDistribution = () => {
           },
         }
       );
+
       const leads = response.data;
       setMatchedLeads(leads);
+
       const disabledLeadsMap = leads.reduce((acc, { id, status }) => {
         if (status) acc[id] = true;
         return acc;
       }, {});
+
       setDisabledLeads(disabledLeadsMap);
       localStorage.setItem("disabledLeads", JSON.stringify(disabledLeadsMap));
     } catch (error) {
@@ -109,8 +112,6 @@ const LeadsDistribution = () => {
     }
   };
 
-
-  // Load disabledLeads from localStorage and fetch matched leads when the component mounts
   useEffect(() => {
     fetchMatchedLeads();
   }, [fetchMatchedLeads]);
@@ -175,35 +176,35 @@ const LeadsDistribution = () => {
     }
   };
 
-  const formatDate = (date) => {
-    // Get the day, month, and year in the desired format
-    const options = { day: '2-digit', month: 'short', year: '2-digit' };
-    const formattedDate = new Intl.DateTimeFormat('en-GB', options).format(date).replace(/,/g, '');
+  // const formatDate = (date) => {
+  //   // Get the day, month, and year in the desired format
+  //   const options = { day: '2-digit', month: 'short', year: '2-digit' };
+  //   const formattedDate = new Intl.DateTimeFormat('en-GB', options).format(date).replace(/,/g, '');
 
-    // Extract the day from the date and add the suffix (st, nd, rd, th)
-    const day = date.getDate();
-    const daySuffix = getDaySuffix(day);
+  //   // Extract the day from the date and add the suffix (st, nd, rd, th)
+  //   const day = date.getDate();
+  //   const daySuffix = getDaySuffix(day);
 
-    // Get hours, minutes, and AM/PM in 12-hour format
-    let hours = date.getHours();
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12 || 12; // Convert 24-hour format to 12-hour format
+  //   // Get hours, minutes, and AM/PM in 12-hour format
+  //   let hours = date.getHours();
+  //   const minutes = date.getMinutes().toString().padStart(2, '0');
+  //   const ampm = hours >= 12 ? 'PM' : 'AM';
+  //   hours = hours % 12 || 12; // Convert 24-hour format to 12-hour format
 
-    // Construct the final formatted date and time string
-    return `${day}${daySuffix} ${formattedDate.split(' ')[1]}'${formattedDate.split(' ')[2]} ${hours}:${minutes} ${ampm}`;
-  };
+  //   // Construct the final formatted date and time string
+  //   return `${day}${daySuffix} ${formattedDate.split(' ')[1]}'${formattedDate.split(' ')[2]} ${hours}:${minutes} ${ampm}`;
+  // };
 
   // Helper function to get the day suffix
-  function getDaySuffix(day) {
-    if (day > 3 && day < 21) return 'th'; // Exceptions for 11th, 12th, 13th
-    switch (day % 10) {
-      case 1: return 'st';
-      case 2: return 'nd';
-      case 3: return 'rd';
-      default: return 'th';
-    }
-  }
+  // function getDaySuffix(day) {
+  //   if (day > 3 && day < 21) return 'th'; // Exceptions for 11th, 12th, 13th
+  //   switch (day % 10) {
+  //     case 1: return 'st';
+  //     case 2: return 'nd';
+  //     case 3: return 'rd';
+  //     default: return 'th';
+  //   }
+  // }
 
   const handleSave = async () => {
     const invalidStatusLead = Object.values(updatedLeads).find(lead => lead.status === "Select Status");
@@ -291,7 +292,6 @@ const LeadsDistribution = () => {
     <>
       <div className="flex w-full h-full my-1 opacity-1">
         <LottieFile />
-        <SideBar />
         <Card className="h-full w-full mx-2 opacity-1 bg-custom shadow-none">
           {/* Sticky header for the member list and search bar */}
           <div className="pt-2 pb-4 z-10 px-4 rounded-border bg-transparent">
@@ -495,12 +495,7 @@ const LeadsDistribution = () => {
                                   ))}
                                 </select>
 
-                                {(updatedLeads[id]?.status === "Follow Up" || 
-                                  updatedLeads[id]?.status === "Not Interested" || 
-                                  updatedLeads[id]?.status === "Busy" || 
-                                  status === "Follow Up" || 
-                                  status === "Not Interested" ||
-                                  status === "Busy") && (
+                                {(updatedLeads[id]?.status === "Follow Up" || updatedLeads[id]?.status === "Not Interested" || status === "Follow Up" || status === "Not Interested") && (
                                   <>
                                     <button
                                       className='text-white bg-black hover:bg-gray-800 focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 mr-2 mb-2 dark:bg-gray-800 dark:hover:bg-gray-700 dark:focus:ring-gray-800' onClick={handleOpenNote} variant="gradient">
@@ -540,7 +535,6 @@ const LeadsDistribution = () => {
                                     </Dialog>
                                   </>
                                 )}
-
 
                                 {(disabledLeads[id]) && (
                                   <div className="inline-flex items-center">

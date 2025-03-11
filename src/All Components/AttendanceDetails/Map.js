@@ -3,27 +3,32 @@ import axios from "axios";
 import config from "../../config.js";
 import { GoogleMap, Marker, useJsApiLoader } from "@react-google-maps/api";
 import MarkerIcon from "../../assets/marker.gif";
-import { Button, Card, Chip, Dialog, DialogBody, DialogFooter, DialogHeader, Typography } from "@material-tailwind/react";
+import { Button, Card, Dialog, DialogBody, DialogFooter, DialogHeader, Typography } from "@material-tailwind/react";
 import { BsClockHistory } from "react-icons/bs";
-import { ArrowRightCircleIcon } from '@heroicons/react/24/solid'
+import { ArrowRightCircleIcon } from '@heroicons/react/24/solid';
+import { useDispatch, useSelector } from "react-redux";
+import { fetchEmployeesDetails } from "../redux/slice/employeeSlice";
 
 const ClockInOut = () => {
-  const [loader, setLoader] = useState({ punching: false, fetching: false });
+  const [loader, setLoader] = useState({ punching: false, fetching: true });
   const [isClockedIn, setIsClockedIn] = useState(false);
   const [clockInTime, setClockInTime] = useState(null);
   const [address, setAddress] = useState("");
   const [todayDay, setTodayDay] = useState("");
-  // const [logs, setLogs] = useState([]);
   const [updatedAttendanceLogs, setUpdatedAttendanceLogs] = useState([]);
   const [clockInLatitude, setClockInLatitude] = useState(null);
   const [clockInLongitude, setClockInLongitude] = useState(null);
   const [clockOutLatitude, setClockOutLatitude] = useState(null);
   const [clockOutLongitude, setClockOutLongitude] = useState(null);
   const [showMap, setShowMap] = useState(false);
+
   const [size, setSize] = useState(false);
   const handleOpen = (value) => setSize(value);
+  
+  const dispatch = useDispatch();
+  const allDetails = useSelector(state => state.employeesDetails);
+  const { Employee_Id } = allDetails.data || {};
 
-  const Employee_Id = localStorage.getItem('employeeId');
   const token = localStorage.getItem("Access Token");
 
   const targetLocation = {
@@ -31,9 +36,15 @@ const ClockInOut = () => {
     lng: 77.6421465,
   };
 
+   // Fetch employee details on component mount
+   useEffect(() => {
+    dispatch(fetchEmployeesDetails());
+  }, [dispatch]);
+
   // Data from api
   useEffect(() => {
     const fetchEmployeeAttendanceLogs = async () => {
+      if (!Employee_Id || !token) return; // Skip API call if either Employee_Id or token is missing.
       try {
         setLoader((prevLoader) => ({ ...prevLoader, fetching: true }));
         const response = await axios.get(`${config.hostedUrl}/attendanceLogs/${Employee_Id}`, {
@@ -42,7 +53,6 @@ const ClockInOut = () => {
           },
         });
         setUpdatedAttendanceLogs(response.data);
-        // setLogs(response.data);
       } catch (error) {
         console.error("Error fetching employee attendance logs:", error);
       } finally {
@@ -51,13 +61,12 @@ const ClockInOut = () => {
     };
     fetchEmployeeAttendanceLogs();
   }, [Employee_Id, token]);
-
+  
   const formatDateTime = () => {
     const date = new Date();
     const todayDate = date.toLocaleDateString("en-US", { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + date.toLocaleDateString("en-US", { weekday: 'long' });
     return todayDate;
   };
-  
   function formatStandardTime(isoString) {
     if (!isoString || isoString === "N/A") {
       return "NA"; // Return 'NA' for invalid or missing input
@@ -88,7 +97,6 @@ const ClockInOut = () => {
     const { clockInTime, clockOutTime, clockInAddress, attendanceMarkDate } = updatedAttendanceLogs.length > 0 ? updatedAttendanceLogs[updatedAttendanceLogs.length - 1] : {};
     const isClockedIn = !!clockInTime;
     const isClockedOut = isClockedIn && !!clockOutTime;
-    // const savedLogs = JSON.parse(localStorage.getItem("clockLogs")) || [];
 
     if (!isClockedIn && !isClockedOut) {
       setIsClockedIn(false);
@@ -104,7 +112,6 @@ const ClockInOut = () => {
       setIsClockedIn(false);
       setTodayDay(attendanceMarkDate || formatDateTime());
     }
-    // setLogs(savedLogs);
   }, [updatedAttendanceLogs]);
 
   const { isLoaded } = useJsApiLoader({
@@ -153,7 +160,7 @@ const ClockInOut = () => {
           // Calculate distance between user's location and target location
           const distance = calculateDistance(latitude, longitude, targetLocation.lat, targetLocation.lng);
 
-          // Check if user is within the 3000-meter threshold
+          // Check if user is within the 1300-meter threshold
           if (distance <= 1300) {
 
             // Fetch the address of the current location
@@ -166,14 +173,6 @@ const ClockInOut = () => {
             setAddress(fetchedAddress);
             setClockInLatitude(latitude);
             setClockInLongitude(longitude);
-
-            // Save data to localStorage
-            // localStorage.setItem("isClockedIn", "true");
-            // localStorage.setItem("clockInTime", currentTime.toISOString());
-            // localStorage.setItem("clockInAddress", fetchedAddress);
-            // localStorage.setItem("attendanceMarkDate", formattedDate);
-            // localStorage.setItem("clockInLatitude", latitude);
-            // localStorage.setItem("clockInLongitude", longitude);
 
             handleOpen("xl");
             setShowMap(true);
@@ -199,11 +198,9 @@ const ClockInOut = () => {
                 },
               });
 
-              // Update logs in state and localStorage
+              // Update logs in state
               const updatedLogs = [...updatedAttendanceLogs, clockInlog];
-              // setLogs(updatedLogs);
               setUpdatedAttendanceLogs(updatedLogs);
-              // localStorage.setItem("clockLogs", JSON.stringify(updatedLogs));
             } catch (error) {
               console.error("Error saving log:", error);
               alert("Failed to save log. Please try again.");
@@ -265,10 +262,8 @@ const ClockInOut = () => {
             const updatedLogs = [...updatedAttendanceLogs, newLog];
             // setLogs(updatedLogs);
             setUpdatedAttendanceLogs(updatedLogs);
-            // localStorage.setItem("clockLogs", JSON.stringify(updatedLogs));
 
             // Clear clock-in state
-            // localStorage.setItem("isClockedIn", "false");
             setIsClockedIn(false);
             resetClockInState();
           } catch (error) {
@@ -294,17 +289,6 @@ const ClockInOut = () => {
     setClockInLongitude(null);
     setClockOutLatitude(null);
     setClockOutLongitude(null);
-
-    // Clear local storage
-    // localStorage.removeItem("isClockedIn");
-    // localStorage.removeItem("clockInTime");
-    // localStorage.removeItem("clockInAddress");
-    // localStorage.removeItem("attendanceMarkDate");
-    // localStorage.removeItem("clockLogs");
-    // localStorage.removeItem("clockInLatitude");
-    // localStorage.removeItem("clockInLongitude");
-    // localStorage.removeItem("clockOutLatitude");
-    // localStorage.removeItem("clockOutLongitude");
   };
 
   const mapContainerStyle = {
@@ -370,7 +354,7 @@ const ClockInOut = () => {
       </div>
     );
   };
-
+  
   return (
     <>
       <div className="w-full lg:w-1/2 flex justify-end">

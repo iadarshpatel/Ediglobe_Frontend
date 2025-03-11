@@ -1,6 +1,6 @@
 const config = {
-    hostedUrl: "https://ediglobe-backend-main.onrender.com",
-    localUrl: "http://localhost:3003",
+    hostedUrl: "http://localhost:3003/api/v1",
+    localUrl: "http://localhost:3003/api/v1",
     // hostedUrls: "https://ediglobe-backend-main.onrender.com",
   };
   

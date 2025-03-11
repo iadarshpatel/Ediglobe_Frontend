@@ -7,7 +7,6 @@ import config from '../config.js';
 
 const Birthday = () => {
   const [birthday, setBirthday] = useState([]);
-  
   useEffect(() => {
     const getBirthdays = async () => {
       const token = localStorage.getItem("Access Token");

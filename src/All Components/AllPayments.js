@@ -1,11 +1,12 @@
-import React, { useState } from 'react'
-import SideBar from "./SideBar";
+import React, { useState, useEffect } from 'react'
 import LottieFile from './LottieFile';
 import './style.css';
 import { MagnifyingGlassIcon } from "@heroicons/react/24/solid";
 import { Card, Input, Typography, CardBody, Chip, } from "@material-tailwind/react";
 import useSWR from 'swr';
 import config from "../config.js";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchEmployeesDetails } from "../All Components/redux/slice/employeeSlice.js";
 
 const TABLE_HEAD = ["Student Name", "Date", "Contact", "Amount Pitched", "Amount Paid", "Partial Received", "Amount Due", "Last Date", "Ob Form", "Domain", "Payment Status"];
 
@@ -23,14 +24,23 @@ const AllPayments = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState('All');
 
-  const Employee_Id = localStorage.getItem('employeeId');
+  const dispatch = useDispatch();
+  const allDetails = useSelector(state => state.employeesDetails);
+  const { Employee_Id } = allDetails.data || {};
+
   const token = localStorage.getItem("Access Token")
   const fetcher = (url) => fetch(url, {
     headers: {
       Authorization: token
     }
   }).then((res) => res.json());
+
   const { data, error } = useSWR(`${config.hostedUrl}/payment/allpayments/${Employee_Id}`, fetcher);
+
+  // Fetch employee details on component mount
+  useEffect(() => {
+    dispatch(fetchEmployeesDetails());
+  }, [dispatch]);
 
   const monthlySales = data?.monthlyCount || "Loading...";
   const totalObMonths = data?.totalMonths || [];
@@ -93,7 +103,7 @@ const AllPayments = () => {
       'DD/MM/YYYY HH:mm:ss',
       'DD/MM/YYYY',
       'MM/YYYY/DD',
-      'DD/MM/YYYY, HH:mm:ss', 
+      'DD/MM/YYYY, HH:mm:ss',
     ];
 
     // Attempt to parse the date string using the recognized formats
@@ -116,7 +126,7 @@ const AllPayments = () => {
           date = new Date(`${parts[1]}-${parts[0]}-${parts[2]}`); // Convert to YYYY-MM-DD
           break;
         }
-      }  else if (format === 'MM/DD/YYYY' || format === 'MM/DD/YYYY HH:mm:ss') {
+      } else if (format === 'MM/DD/YYYY' || format === 'MM/DD/YYYY HH:mm:ss') {
         if (parts.length === 3) {
           date = new Date(`${parts[1]}-${parts[0]}-${parts[2]}`); // Convert to YYYY-MM-DD
           break;
@@ -146,39 +156,20 @@ const AllPayments = () => {
 
     // Console log the result in DD/MM/YYYY format
     const formattedDate = `${day}/${month}/${year}`;
-    return formattedDate; 
+    return formattedDate;
   }
 
   if (error) return <div>Error loading data</div>;
 
   return (
     <>
-      <div className="flex h-full mt-1 opacity-1">
+      <div className="flex w-full h-full mt-1 opacity-1">
         <LottieFile />
-        <SideBar />
+        {/* <SideBar /> */}
         <Card className="h-full w-full mx-2 opacity-1 bg-custom shadow-none">
           {/* Sticky header for the member list and search bar */}
-          <div className="mt-1 pt-3 pb-4 z-10 px-4 rounded-border bg-transparent">
-            <div className="p-3 mb-3 bg-blue-gray-50 rounded-border">
-              <Typography variant="md" color="blue-gray" className="font-bold">
-                Revenue Details💰:
-              </Typography>
-              <Typography variant="sm" color="gray" className="font-normal text-blue-gray-500">
-                This tab contains all the revenue details starting August'24 month.<br />
-              </Typography>
-            </div>
-            <div className='pt-1 mb-2 flex flex-col items-center justify-between gap-4 md:flex-row'>
-              <Typography variant="text" color="blue-gray" className="whitespace-nowrap font-bold mt-1 flex items-center">
-                Daily Payments:
-                <span className="text-green-500 ml-2">Count of Payments</span>
-                <Chip color='indigo' value="Coming Soon" className='text-white bg-black font-bold inline-block pt-2 ml-1' />
-                {/* Vertical line */}
-                <span className="mx-4 border-l border-gray-500 h-6 inline-block"></span>
-                <span className="text-red-500">Amount Received</span>
-                <Chip color='indigo' value="Coming Soon" className='text-white bg-black font-bold inline-block pt-2 ml-1' />
-              </Typography>
-            </div>
-            <div className='pt-1 mb-2 flex flex-col items-center justify-between gap-4 md:flex-row'>
+          <div className="pt-3 pb-4 z-10 px-4 rounded-border bg-transparent">
+            <div className='pt-1 flex flex-col items-center justify-between gap-4 md:flex-row'>
               <Typography variant="text" color="blue-gray" className="whitespace-nowrap font-bold mt-1 flex items-center">
                 Total Payments:
                 <span className="text-green-500 ml-2">Count of Payments</span>
@@ -235,7 +226,6 @@ const AllPayments = () => {
                   icon={<MagnifyingGlassIcon className="h-5 w-5" />}
                   placeholder="Search Student" />
               </div>
-
             </div>
           </div>
 
@@ -274,7 +264,6 @@ const AllPayments = () => {
                         const isLast = index === filteredPayments.length - 1;
                         const classes = isLast ? "p-4" : "p-4 border-b border-blue-gray-50";
                         const formattedDate = formatDateString(payment.date);
-                        console.log(payment.date);
                         return (
                           <tr key={payment.Unique_Id}>
                             <td className={classes}>
@@ -383,21 +372,21 @@ const AllPayments = () => {
                                 variant="small"
                                 color="blue-gray"
                                 className={`font-bold text-xs text-center border border-black rounded-md px-2 py-1 ${payment.payment_status === 'PAID' ? 'bg-green-500 text-white' :
-                                    payment.payment_status === 'NOT INTERESTED' ? 'bg-red-200 text-black' :
-                                      payment.payment_status === 'NO RESPONSE' ? 'bg-yellow-200 text-black' :
-                                        payment.payment_status === 'College Issue' ? 'bg-orange-200 text-black' : 
-                                          payment.payment_status === 'REFUND' ? 'bg-red-500 text-white' :
-                                            payment.payment_status === 'MORE TIME REQ.' ? 'bg-blue-200 text-black' :
-                                              payment.payment_status === 'WRONG PITCH' ? 'bg-brown-700 text-white' :
-                                                payment.payment_status === 'PARTIAL PAYMENT' ? 'bg-green-200 text-black' :
-                                                  payment.payment_status === 'SPAM' ? 'bg-gray-400 text-black' :
-                                                    payment.payment_status === 'Will update' ? 'bg-purple-200 text-black' :
+                                  payment.payment_status === 'NOT INTERESTED' ? 'bg-red-200 text-black' :
+                                    payment.payment_status === 'NO RESPONSE' ? 'bg-yellow-200 text-black' :
+                                      payment.payment_status === 'College Issue' ? 'bg-orange-200 text-black' :
+                                        payment.payment_status === 'REFUND' ? 'bg-red-500 text-white' :
+                                          payment.payment_status === 'MORE TIME REQ.' ? 'bg-blue-200 text-black' :
+                                            payment.payment_status === 'WRONG PITCH' ? 'bg-brown-700 text-white' :
+                                              payment.payment_status === 'PARTIAL PAYMENT' ? 'bg-green-200 text-black' :
+                                                payment.payment_status === 'SPAM' ? 'bg-gray-400 text-black' :
+                                                  payment.payment_status === 'Will update' ? 'bg-purple-200 text-black' :
                                                     payment.payment_status === 'College Issue' ? 'bg-pink-200 text-black' :
-                                                    payment.payment_status === 'DEMO' ? 'bg-purple-200 text-black' :
-                                                      'bg-black text-white'  // Default to black background with white text
+                                                      payment.payment_status === 'DEMO' ? 'bg-purple-200 text-black' :
+                                                        'bg-black text-white'  // Default to black background with white text
                                   }`}
                               >
-                               {payment.payment_status || 'Not Updated yet'}
+                                {payment.payment_status || 'Not Updated yet'}
                               </Typography>
                             </td>
                           </tr>

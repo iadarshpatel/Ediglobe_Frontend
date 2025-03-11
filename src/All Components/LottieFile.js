@@ -16,8 +16,8 @@ const LottieFile = () => {
 
     return (
         <>
-            <div className="absolute inset-0 z-0" style={{ opacity: 0.6 }}>
-                <Lottie options={defaultOptions} height="100vh" width="100vw" style={{ overflow: "hidden" }} />
+            <div className="absolute inset-0 z-0 opacity-60">
+                <Lottie options={defaultOptions} height="100vh" width="100vw" className="overflow-hidden"/>
             </div>
         </>
     )

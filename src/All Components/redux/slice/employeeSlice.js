@@ -10,7 +10,6 @@ export const fetchEmployeesDetails = createAsyncThunk('fetchEmployeesDetails', a
         Authorization: token
     }});
     return response.data;
-    
 })
 
 const todoSlice = createSlice({

@@ -1,62 +1,51 @@
 import React from 'react';
 import LottieFile from './LottieFile';
-import SideBar from './SideBar';
-import { Card, CardBody, Chip, Typography } from '@material-tailwind/react';
+import { Card, CardBody, Typography } from '@material-tailwind/react';
 import Page404 from './Page404';
+import { useSelector } from "react-redux";
 
 const Notification = () => {
+  const notificationData = useSelector((state) => state.notifications.data);
+
   return (
     <>
-      <div className="flex h-full my-1 opacity-1">
+      <div className="flex w-full h-full my-1 opacity-1">
         <LottieFile />
-        <SideBar />
         <Card className="h-full w-full mx-2 opacity-1 bg-custom shadow-none">
+
           {/* Sticky header for the member list and search bar */}
           <div className="mt-1 pt-3 pb-4 z-10 px-4 rounded-border bg-transparent">
-            <div className="p-3 mb-3 bg-blue-gray-50 rounded-border">
-              <Typography variant="md" color="blue-gray" className="font-bold">
-                Stay Informed, Stay Engaged:
-              </Typography>
-              <Typography variant="sm" color="gray" className="font-normal text-blue-gray-500">
-              We are thrilled to introduce our brand-new notification feature, designed to revolutionize how you stay connected and informed within our organization! 🎉✨<br />
-
-              With this feature, you'll never miss an important update, event, or announcement again. Whether it’s key company news, team updates, or upcoming events, you’ll be the first to know! 🚀📅<br />
-              </Typography>
-            </div>
-
             <div className='flex flex-col gap-2'>
-              <Typography variant="text" color="blue-gray" className="whitespace-nowrap font-bold">
-              Date: <Chip color='indigo' value="We'll Inform" className='text-white bg-black font-bold inline-block pt-2' />
+              <Typography variant="text" color="blue-gray" className="whitespace-nowrap font-bold"> 
+                Announcement Date: <span className='font-normal text-blue-gray-500'>{notificationData?.date || 'NA'} 🗓️</span>
               </Typography>
-            
+
               <Typography variant="text" color="blue-gray" className="whitespace-nowrap font-bold">
-              Sent By: <Chip value="Senior HR" className='text-white bg-black font-bold inline-block pt-2' />
+                Sent By: <span>{notificationData?.sentBy || 'NA'}</span>
               </Typography>
             </div>
-
           </div>
 
           {/* Scrollable card body for the table */}
           <div className="mt-1">
             <CardBody className="h-screen overflow-y-auto px-4 py-3 text-gray-700 rounded-xl border border-gray-300 bg-transparent">
-              <div className="p-3 mb-3 bg-blue-gray-50 rounded-border">
-                <div className="mb-6 w-1/2">
-                  <Typography variant="lg" color="blue-gray" className="font-bold">Subject: Exciting New Notification Feature  for Employees</Typography>
-                </div>
-                <div className="mb-6">
-                    <Typography variant="sm" color="gray" 
-                    className="font-normal text-blue-gray-500 mb-3">Dear Folks,🍻</Typography>
-                    <Typography variant="sm" color="gray" className="font-normal text-blue-gray-500">
-                     <Page404/>
-                    </Typography>
-                </div>
-                <div className="mt-8">
-                    <Typography className="font-bold text-black">Best Regards,</Typography>
-                    <Typography variant="sm" color="gray" 
-                    className="font-normal text-blue-gray-500">Head HR</Typography>
-                    <Typography variant="sm" color="gray" 
-                    className="font-normal text-blue-gray-500 mb-3">EdiGlobe</Typography>
-                </div>
+              <div className="mb-2 w-1/2">
+                <Typography variant="lg" color="blue-gray" className="font-bold">Subject: {notificationData?.title || 'NA'}</Typography>
+              </div>
+              <Typography variant="sm" color="gray"
+                className="font-normal text-blue-gray-500 mb-3">Dear Folks,🍻
+              </Typography>
+              <div className="mb-6">
+                <Typography variant="sm" color="gray" className="font-normal text-blue-gray-500">
+                  {notificationData ? notificationData?.message : <Page404 />}
+                </Typography>
+              </div>
+              <div className="mt-8">
+                <Typography className="font-bold text-black">Best Regards,</Typography>
+                <Typography variant="sm" color="gray"
+                  className="font-normal text-blue-gray-500">{notificationData?.sentBy || 'Loading..'}</Typography>
+                <Typography variant="sm" color="gray"
+                  className="font-normal text-blue-gray-500 mb-3">EdiGlobe</Typography>
               </div>
             </CardBody>
           </div>

@@ -27,7 +27,10 @@ import ProtectedRoute from './ProtectedRoute';
 
 // Role-based route configurations
 const ROUTE_ROLES = {
-  allRoles: ["Sales", "Employee", "Admin", "Post Sales", "Marketing", "Tech", "Human Resource", "Operations", "B2B", "Heads"],
+  allRoles: [
+    "Sales", "Employee", "Admin", "Post Sales", "Marketing", 
+    "Tech", "Human Resource", "Operations", "B2B", "Heads"
+  ],
   SALES_POSTSALES: ["Sales", "Post Sales"],
   SALES_ONLY: ["Sales"],
   ADMIN_ONLY: ["Admin"]
@@ -36,7 +39,6 @@ const ROUTE_ROLES = {
 // Route configurations
 const ROUTES = {
   public: [
-    { path: "/", element: Employeelogin, roles: ROUTE_ROLES.allRoles },
     { path: "/Employeelogin", element: Employeelogin, roles: ROUTE_ROLES.allRoles },
     { path: "/testingapi", element: LeadsList, roles: ROUTE_ROLES.allRoles }
   ],

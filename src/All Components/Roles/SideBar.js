@@ -1,18 +1,19 @@
 import React, { useEffect, useState } from "react";
-import { Avatar, Card, Typography, List, IconButton, ListItem, ListItemPrefix } from "@material-tailwind/react";
+import { Avatar, Card, Typography, List, IconButton, ListItem, ListItemPrefix, Accordion, AccordionBody, AccordionHeader } from "@material-tailwind/react";
 import { Bars3Icon, PowerIcon } from "@heroicons/react/24/solid";
 import { useNavigate } from "react-router-dom";
 import Birthday from "../Birthday.js";
 import avatar from '../../assets/avatar.jpg';
 import { useDispatch, useSelector } from "react-redux";
 import { fetchEmployeesDetails } from "../redux/slice/employeeSlice";
-import { setSelectedRole } from "../redux/slice/roles.js";
+import { setSelectedRole, setRole } from "../redux/slice/roles.js";
 import Admin from "./Admin.js";
 import Sales from "./Sales.js";
 import PostSales from "./PostSales.js";
 import Employee from "./Employee.js";
 import config from "../../config.js";
 import axios from "axios";
+import useLogout from "../utils/auth.js";
 
 
 const getEmojiForRole = (role) => {
@@ -36,20 +37,19 @@ const SideBar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const selectedRole = useSelector((state) => state.roles.selectedRole)
+  const role = useSelector((state) => state.roles.role);
+  const selectedRole = useSelector((state) => state.roles.selectedRole) || role[0] || "";
+
   const { Designation, Employee_Id, Employee_Name } = allDetails.data || {};
-  const handleOpen = (value) => setOpen(open === value ? 0 : value);
 
+  const handleLogout = useLogout();
+  
 
-  const [open, setOpen] = useState(0);
-  const handleLogout = () => {
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('employeeId');
-    localStorage.removeItem('toastShown');
-    navigate('/Employeelogin', { replace: true });
-  };
-
-
+  useEffect(() => {
+    if (!selectedRole && role.length > 0) {
+      dispatch(setSelectedRole({ selectedRole: role[0] }));
+    }
+  }, [role, selectedRole, dispatch]);
 
   // Fetch employee details on component mount
   useEffect(() => {
@@ -131,16 +131,14 @@ const SideBar = () => {
         </div>
 
         <select
-          className="focus:ring-0 w-full border border-black-500 rounded-md p-2 border-2 cursor-pointer transition-all duration-300 ease-in-out"
+          className="focus:ring-0 w-full border border-black rounded-md p-2 border-2 cursor-pointer transition-all duration-300 ease-in-out"
           value={selectedRole}
           onChange={(e) => {
-            const role = e.target.value;
-            if (authorizedRoles?.includes(role)) {
-              dispatch(setSelectedRole({ selectedRole:  role }));
+            const newRole = e.target.value;
+            if (role.includes(newRole)) {
+              dispatch(setSelectedRole({ selectedRole: newRole }));
 
-              // Redirect to default route only if not already redirected
               if (!redirectedToDefault) {
-                console.log("If it is not matches with the default route", redirectedToDefault);
                 navigate("/CheckPayments", { replace: true });
                 setRedirectedToDefault(true);
               }
@@ -159,8 +157,7 @@ const SideBar = () => {
             ))
           )}
         </select>
-
-        <hr className="my-2 border-black-gray-50" />
+        <hr className="mt-2 border-black-gray-90" />
 
         <List>
 
@@ -180,12 +177,13 @@ const SideBar = () => {
             <Employee />
           )}
 
+
           <ListItem onClick={handleLogout} style={{ "color": "red" }}>
-          <ListItemPrefix>
-            <PowerIcon className="h-5 w-5" />
-          </ListItemPrefix>
-          Logout
-        </ListItem>
+            <ListItemPrefix>
+              <PowerIcon className="h-5 w-5" />
+            </ListItemPrefix>
+            Logout
+          </ListItem>
         </List>
         <Birthday />
       </Card>

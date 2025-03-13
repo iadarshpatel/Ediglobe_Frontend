@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Typography, List, ListItem, ListItemPrefix, Accordion, AccordionHeader, AccordionBody } from "@material-tailwind/react";
-import { BanknotesIcon, ChevronDownIcon, CalendarDateRangeIcon, BellAlertIcon, ChevronRightIcon, TableCellsIcon, UserGroupIcon, UserCircleIcon, NewspaperIcon, PowerIcon } from "@heroicons/react/24/solid";
+import { BanknotesIcon, CalendarDateRangeIcon, BellAlertIcon, ChevronRightIcon, TableCellsIcon, UserGroupIcon, UserCircleIcon, NewspaperIcon, PowerIcon, ChevronUpDownIcon } from "@heroicons/react/24/solid";
 import { Link, useNavigate } from "react-router-dom";
 import { MdAccountTree } from 'react-icons/md';
 
@@ -12,7 +12,7 @@ const Sales = () => {
     return (
         <>
             {/* Payments Accordion */}
-            <Accordion open={open === 1} icon={<ChevronDownIcon strokeWidth={2.5} className={`mx-auto h-4 w-4 transition-transform ${open === 1 ? "rotate-180" : ""}`} />}>
+            <Accordion open={open === 1} icon={<ChevronUpDownIcon strokeWidth={2.5} className={`mx-auto h-4 w-4 transition-transform ${open === 1 ? "rotate-180" : ""}`} />}>
                 <ListItem className="p-0">
                     <AccordionHeader onClick={() => handleOpen(1)} className={`border-b-0 p-3 ${open === 1 ? 'bg-blue-gray-50' : 'hover:bg-blue-gray-50'}`}>
                         <ListItemPrefix>
@@ -52,7 +52,7 @@ const Sales = () => {
             </Accordion>
 
             {/* Attendance Accordion */}
-            <Accordion open={open === 2} icon={<ChevronDownIcon strokeWidth={2.5} className={`mx-auto h-4 w-4 transition-transform ${open === 2 ? "rotate-180" : ""}`} />}>
+            <Accordion open={open === 2} icon={<ChevronUpDownIcon strokeWidth={2.5} className={`mx-auto h-4 w-4 transition-transform ${open === 2 ? "rotate-180" : ""}`} />}>
                 <ListItem className="p-0">
                     <AccordionHeader onClick={() => handleOpen(2)} className={`border-b-0 p-3 ${open === 2 ? 'bg-blue-gray-50' : 'hover:bg-blue-gray-50'}`}>
                         <ListItemPrefix>
@@ -75,7 +75,7 @@ const Sales = () => {
                 </AccordionBody>
             </Accordion>
 
-            <hr className="my-2 border-black-gray-50" />
+            <hr className="border-black-gray-50" />
             <ListItem onClick={() => navigate("/notification")} className={`border-b-0 p-3 ${open === 3 ? 'bg-blue-gray-50' : 'hover:bg-blue-gray-50'}`}>
                 <ListItemPrefix>
                     <BellAlertIcon className="h-5 w-5 text-black" />

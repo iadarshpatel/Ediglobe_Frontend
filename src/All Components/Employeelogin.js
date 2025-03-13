@@ -10,7 +10,7 @@ import Typewriter from 'typewriter-effect';
 import config from "../config.js";
 import './style.css';
 import { useDispatch, useSelector } from 'react-redux';
-import { setRole } from './redux/slice/roles.js';
+import { setRole, setSelectedRole } from './redux/slice/roles.js';
 
 const Login = () => {
     const navigate = useNavigate();
@@ -74,12 +74,11 @@ const Login = () => {
 
             if (response.status === 200) {
                 const { token, Role, Employee_Name } = response.data;
-                
                 localStorage.setItem("Access Token", token);
                 localStorage.setItem('isLoggedIn', 'true');
                 localStorage.setItem('employeeId', employeeCode);
                 localStorage.setItem('Employee_Name', Employee_Name);
-                localStorage.setItem('Role', Role); // Store Role in localStorage
+                localStorage.setItem('Role', Role);
                 localStorage.setItem('loginTime', new Date().getTime());
 
                 dispatch(setRole({ role: Role })); // Dispatch Role to Redux
@@ -88,11 +87,7 @@ const Login = () => {
                     clearTimeout(logoutTimerRef.current);
                 }
                 logoutTimerRef.current = setTimeout(handleLogout, logOutTimer);
-
-                setTimeout(() => {
-                    setLoading(false);
-                    navigate('/CheckPayments', { replace: true });
-                }, 3000);
+                navigate('/CheckPayments')
             } else {
                 throw new Error();
             }
@@ -107,10 +102,9 @@ const Login = () => {
     const handleLogout = () => {
         localStorage.removeItem('Access Token');
         localStorage.removeItem('isLoggedIn');
-        localStorage.removeItem('employeeId');
-        localStorage.removeItem('Employee_Name');
-        localStorage.removeItem('Role');
         localStorage.removeItem('loginTime');
+        localStorage.removeItem('Role');
+        dispatch(setSelectedRole(''));
         navigate('/Employeelogin', { replace: true });
     };
 

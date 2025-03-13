@@ -27,7 +27,6 @@ const ProfileSection = () => {
     </ListItem>
   );
 
-
   const dispatch = useDispatch();
   const allDetails = useSelector(state => state.employeesDetails);
 

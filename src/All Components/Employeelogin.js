@@ -87,7 +87,11 @@ const Login = () => {
                     clearTimeout(logoutTimerRef.current);
                 }
                 logoutTimerRef.current = setTimeout(handleLogout, logOutTimer);
-                navigate('/CheckPayments')
+                
+                setTimeout(() => {
+                    setLoading(false);
+                    navigate('/CheckPayments', { replace: true });
+                }, 2000);
             } else {
                 throw new Error();
             }

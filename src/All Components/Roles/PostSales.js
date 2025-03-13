@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { ListItem, ListItemPrefix } from "@material-tailwind/react";
 import { BellAlertIcon, UserCircleIcon, NewspaperIcon } from "@heroicons/react/24/solid";
 import { useNavigate } from "react-router-dom";

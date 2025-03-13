@@ -108,6 +108,7 @@ const Login = () => {
         navigate('/Employeelogin', { replace: true });
     };
 
+
     const defaultOptions = {
         loop: true,
         autoplay: true,

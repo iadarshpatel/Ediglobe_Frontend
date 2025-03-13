@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Avatar, Card, Typography, List, IconButton, ListItem, ListItemPrefix, Accordion, AccordionBody, AccordionHeader } from "@material-tailwind/react";
+import { Avatar, Card, Typography, List, IconButton, ListItem, ListItemPrefix} from "@material-tailwind/react";
 import { Bars3Icon, PowerIcon } from "@heroicons/react/24/solid";
 import { useNavigate } from "react-router-dom";
 import Birthday from "../Birthday.js";

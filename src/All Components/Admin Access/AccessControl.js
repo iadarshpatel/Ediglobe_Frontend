@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import LottieFile from '../LottieFile.js';
-import { Button, Card, CardBody, Drawer, IconButton, Input, List, ListItem, Typography } from '@material-tailwind/react';
+import { Button, Card, CardBody, Chip, Drawer, IconButton, Input, List, ListItem, Typography } from '@material-tailwind/react';
 import config from '../../config.js';
 import { FaWhatsapp } from "react-icons/fa";
 import { MagnifyingGlassIcon, UserGroupIcon, Cog8ToothIcon, TrashIcon } from '@heroicons/react/24/solid';
@@ -57,7 +57,7 @@ const AccessControl = () => {
   const [err, setErr] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [employeeRoles, setEmployeeRoles] = useState([]);
-  
+
   const dispatch = useDispatch();
 
   const allDetails = useSelector(state => state.employeesDetails);
@@ -81,7 +81,7 @@ const AccessControl = () => {
     }).then((res) => res.json());
 
   const { data, error, isLoading } = useSWR(`${config.hostedUrl}/employee/allemployees`, fetcher);
-  
+
 
   const fetchAccessControl = useCallback(async () => {
     try {
@@ -93,7 +93,7 @@ const AccessControl = () => {
   }, [provideAccessControl]);
 
   const fetchEmployeeAccess = useCallback(async (Employee_Id) => {
-    if(!Employee_Id) return;
+    if (!Employee_Id) return;
     try {
       const response = await fetchAccessDetails(Employee_Id);
       setAccessDetails(response.data);
@@ -124,9 +124,9 @@ const AccessControl = () => {
   };
 
   const filteredData = data ? data?.filter((employee) =>
-    employee.Employee_Name.toLowerCase().includes(searchQuery.toLowerCase()) 
+    employee.Employee_Name.toLowerCase().includes(searchQuery.toLowerCase())
   ) : [];
-  
+
 
   const grantAccess = async () => {
     if (!selectedRole) {
@@ -246,7 +246,7 @@ const AccessControl = () => {
                   </thead>
                   <tbody>
                     {isLoading ? (
-                        <SkeletonRow count={20} />
+                      <SkeletonRow count={20} />
                     ) : filteredData.length || accessDetails?.length > 0 ? (
                       filteredData.map((employee) => (
                         <tr key={employee.id} className="border-t border-b border-gray-300 hover:bg-gray-100">
@@ -261,9 +261,9 @@ const AccessControl = () => {
                             </Typography>
                           </td>
                           <td className="p-3">
-                              <Typography variant="small" color='blue-gray' className="font-normal text-base font-bold text-black">
+                            <Typography variant="small" color='blue-gray' className="font-normal text-base font-bold text-black">
                               {employee.Role.map(role => role.charAt(0)).join(", ")}
-                              </Typography>
+                            </Typography>
                           </td>
                           <td className="p-3">
                             <div className="flex items-center space-x-2">
@@ -370,7 +370,7 @@ const AccessControl = () => {
                         <ListItem className='py-1'>
                           <div>
                             <Typography variant="h6" color="blue-gray">
-                              Office Number:
+                              Office Contact:
                             </Typography>
                             <Typography variant="small" color="gray" className="font-normal text-sm">
                               {selectedEmployee.Office_Number || 'Not available'}
@@ -416,12 +416,12 @@ const AccessControl = () => {
                         </select>
                       </div>
                       {selectedEmployee ? (
-                        <div className="flex flex-col space-y-1">
-                          <div className="flex items-center space-x-2 mt-1">
+                        <div className="flex flex-col">
+                          <div className="flex items-center my-2">
                             <Typography variant="h6" color="black">
                               Employee Id:
                             </Typography>
-                            <span className="inline-flex items-center rounded-md px-2 py-1.5 text-sm font-bold text-black">
+                            <span className="inline-flex items-center rounded-md bg-black ml-2 px-2 py-1.5 text-xs font-bold text-white ring-1 ring-inset ring-green-600/20">
                               {selectedEmployee.Employee_Id}
                             </span>
                           </div>

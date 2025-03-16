@@ -57,6 +57,7 @@ const AccessControl = () => {
   const [err, setErr] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [employeeRoles, setEmployeeRoles] = useState([]);
+  
   const dispatch = useDispatch();
 
   const allDetails = useSelector(state => state.employeesDetails);

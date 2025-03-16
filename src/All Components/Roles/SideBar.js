@@ -11,9 +11,8 @@ import Admin from "./Admin.js";
 import Sales from "./Sales.js";
 import PostSales from "./PostSales.js";
 import Employee from "./Employee.js";
-import config from "../../config.js";
-import axios from "axios";
 import useLogout from "../utils/auth.js";
+import { fetchAccessDetails } from "../api/accessControlApi.js";
 
 
 const getEmojiForRole = (role) => {
@@ -31,7 +30,6 @@ const getEmojiForRole = (role) => {
 
 const SideBar = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [roleAccess, setRoleAccess] = useState({});
   const [redirectedToDefault, setRedirectedToDefault] = useState(false);
   const allDetails = useSelector(state => state.employeesDetails);
   const navigate = useNavigate();
@@ -43,7 +41,6 @@ const SideBar = () => {
   const { Designation, Employee_Id, Employee_Name } = allDetails.data || {};
 
   const handleLogout = useLogout();
-  
 
   useEffect(() => {
     if (!selectedRole && role.length > 0) {
@@ -61,24 +58,29 @@ const SideBar = () => {
   useEffect(() => {
     const fetchRoleAccess = async () => {
       const token = localStorage.getItem("Access Token");
+      if (!Employee_Id) return;
       try {
-        const response = await axios.get(`${config.hostedUrl}/accesscontrol/all`,
+        const response = await fetchAccessDetails(Employee_Id,
           {
             headers:
               { Authorization: token }
           });
-        const rawData = response.data;
-        const transformedData = rawData.reduce((acc, item) => {
-          acc[item.role] = item.employeeIds;
-          return acc;
-        }, {});
-        setRoleAccess(transformedData);
+        const { roles } = response.data
+        if (roles && Array.isArray(roles)) {
+          dispatch(setRole({ role: roles }));
+          console.log("Roles fetched:", roles);
+          dispatch(setSelectedRole({ selectedRole: roles[0] || "" }));
+          console.log("Selected Role:", selectedRole);
+        } else {
+          alert("Invalid role data. Please re-login.");
+          navigate("/Employeelogin", { replace: true });
+        }
       } catch (error) {
         console.error("Error fetching roles:", error);
       }
     };
     fetchRoleAccess();
-  }, []);
+  }, [Employee_Id, dispatch]);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('isLoggedIn');

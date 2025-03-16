@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Typography, List, ListItem, ListItemPrefix, Accordion, AccordionHeader, AccordionBody } from "@material-tailwind/react";
-import { BanknotesIcon, CalendarDateRangeIcon, BellAlertIcon, ChevronRightIcon, TableCellsIcon, UserGroupIcon, UserCircleIcon, NewspaperIcon, ChevronUpDownIcon } from "@heroicons/react/24/solid";
+import { BanknotesIcon, CalendarDateRangeIcon, BellAlertIcon, ChevronRightIcon, TableCellsIcon, UserGroupIcon, UserCircleIcon, NewspaperIcon, PowerIcon, ChevronUpDownIcon } from "@heroicons/react/24/solid";
 import { Link, useNavigate } from "react-router-dom";
 import { MdAccountTree } from 'react-icons/md';
 

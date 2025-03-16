@@ -81,17 +81,13 @@ const Login = () => {
                 localStorage.setItem('Role', Role);
                 localStorage.setItem('loginTime', new Date().getTime());
 
-                dispatch(setRole({ role: Role })); // Dispatch Role to Redux
+                dispatch(setRole({ role: Role }));
 
                 if (logoutTimerRef.current) {
                     clearTimeout(logoutTimerRef.current);
                 }
                 logoutTimerRef.current = setTimeout(handleLogout, logOutTimer);
-                
-                setTimeout(() => {
-                    setLoading(false);
-                    navigate('/CheckPayments', { replace: true });
-                }, 2000);
+                navigate('/CheckPayments')
             } else {
                 throw new Error();
             }
@@ -111,7 +107,6 @@ const Login = () => {
         dispatch(setSelectedRole(''));
         navigate('/Employeelogin', { replace: true });
     };
-
 
     const defaultOptions = {
         loop: true,

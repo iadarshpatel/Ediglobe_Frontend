@@ -2,19 +2,24 @@ import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 const ProtectedRoute = ({ role, allowedRoles, children }) => {
+  
   const location = useLocation();
 
-  // If role is still being fetched (null or undefined), show nothing (or a loader)
-  if (role === '' || role === undefined) {
-    return <Navigate to="/Employeelogin" replace />; 
+  // Allow the login page to render even if role is empty
+  if (location.pathname === "/Employeelogin") {
+    return children;
   }
 
-  // If role is an empty array or doesn't match allowed roles, redirect to login instead of 404
+  // If role is not available and we're not on the login page, redirect to login
+  if (role === '' || role === undefined) {
+    return <Navigate to="/Employeelogin" replace />;
+  }
+
+  // Check if the user's role is allowed for the route
   const isAllowed = Array.isArray(role) && allowedRoles.some((currentRole) => role.includes(currentRole));
 
   if (!isAllowed) {
-    // Prevent infinite redirection loop
-    return location.pathname !== "/Employeelogin" ? <Navigate to="/Employeelogin" replace /> : null;
+    return <Navigate to="/404" replace />;
   }
 
   return children;

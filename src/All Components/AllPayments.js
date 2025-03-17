@@ -175,13 +175,13 @@ const AllPayments = () => {
                 <span className="text-green-500 ml-2">Count of Payments</span>
                 <Chip color='indigo' value={monthlySales[selectedTab]} className='text-white bg-black font-bold inline-block pt-2 ml-1' />
                 {/* Vertical line */}
-                <span className="mx-4 border-l border-gray-500 h-6 inline-block"></span>
-                <span className="text-red-500">Amount Received</span>
-                <Chip color='indigo' value={totalAmountReceived} className='text-white bg-black font-bold inline-block pt-2 ml-1' />
+                {/* <span className="mx-4 border-l border-gray-500 h-6 inline-block"></span> */}
+                {/* <span className="text-red-500">Amount Received</span> */}
+                {/* <Chip color='indigo' value={totalAmountReceived} className='text-white bg-black font-bold inline-block pt-2 ml-1' /> */}
                 {/* Vertical line */}
-                <span className="mx-4 border-l border-gray-500 h-6 inline-block"></span>
-                <span className="text-purple-500">Revenue Projected</span>
-                <Chip color='indigo' value={totalRevenueProjected} className='text-white bg-black font-bold inline-block pt-2 ml-1' />
+                {/* <span className="mx-4 border-l border-gray-500 h-6 inline-block"></span>
+                <span className="text-purple-500">Revenue Projected</span> */}
+                {/* <Chip color='indigo' value={totalRevenueProjected} className='text-white bg-black font-bold inline-block pt-2 ml-1' /> */}
               </Typography>
             </div>
             <div className='pt-1 mb-2 flex flex-col items-center justify-between gap-4 md:flex-row'>

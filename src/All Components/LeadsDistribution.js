@@ -114,7 +114,7 @@ const LeadsDistribution = () => {
 
   useEffect(() => {
     fetchMatchedLeads();
-  }, [fetchMatchedLeads]);
+  }, []);
 
   //Filter leads on multiple select
   const handleDropdownChange = (event) => {

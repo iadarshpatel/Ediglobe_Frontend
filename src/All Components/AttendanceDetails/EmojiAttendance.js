@@ -102,26 +102,84 @@ const EmojiAttendance = () => {
     const dispatch = useDispatch();
     const allDetails = useSelector(state => state.employeesDetails);
     const { Employee_Id } = allDetails.data || {};
-
+    
     const token = localStorage.getItem("Access Token");
-
+    
+    // Fetch data from API using SWR
     const fetcher = (url) =>
         fetch(url, {
             headers: {
                 Authorization: token,
             },
         }).then((res) => res.json());
+    
     const { data, error } = useSWR(`${config.hostedUrl}/attendanceDetails/attendance`, fetcher, {
         refreshInterval: 4000,
-        onSuccess: (fetchedData) => {
-            localStorage.setItem('attendanceData', JSON.stringify(fetchedData));
-        }
     });
-
     // Fetch employee details on component mount
     useEffect(() => {
         dispatch(fetchEmployeesDetails());
     }, [dispatch]);
+    
+    // Process API data directly
+    useEffect(() => {
+        if (!data) {
+            console.warn("No attendance data found from API.");
+            setAttendanceData([]); // Empty array if no data is received
+            setMonthlyCounts({});
+            return;
+        }
+    
+        // Ensure data is an array
+        let parsedData = Array.isArray(data) ? data : Object.values(data);
+    
+        // Filter data based on Employee_Id
+        const filteredData = Employee_Id
+            ? parsedData.filter((item) => item.Employee_Id === Employee_Id)
+            : parsedData;
+    
+        // Convert attendance data into a flat array
+        const attendanceEntries = [];
+        filteredData.forEach((entry) => {
+            const { Employee_Id, Name, ...dates } = entry;
+            Object.entries(dates).forEach(([date, status]) => {
+                attendanceEntries.push({ Employee_Id, Name, date, status });
+            });
+        });
+        setAttendanceData(attendanceEntries);
+        // Count attendance types by month
+        const counts = {};
+        attendanceEntries.forEach((entry) => {
+            const [day, month, year] = entry.date.split('/').map(Number);
+            const date = new Date(year, month - 1, day); // Month is zero-indexed
+            const monthYear = date.toLocaleString('default', { month: 'long' }) + ' ' + year;
+            const attendanceType = entry.status;
+    
+            if (!counts[monthYear]) {
+                counts[monthYear] = {
+                    "LOP": 0, "Present": 0, "Week off": 0, "Sick leave": 0,
+                    "WFH": 0, "Emergency leave": 0, "Abscond": 0, "Half day": 0,
+                    "Casual leave": 0, "Half day late login": 0, "Holiday": 0,
+                };
+            }
+    
+            if (attendanceType && counts[monthYear][attendanceType] !== undefined) {
+                counts[monthYear][attendanceType]++;
+            }
+        });
+    
+        setMonthlyCounts(counts);
+    }, [data, Employee_Id]); // Re-run when `data` or `Employee_Id` changes
+    
+
+    if (error) return <div>Error loading attendance data</div>;
+
+    // Create an array of month-year options from the monthlyCounts
+    const monthOptions = Object.keys(monthlyCounts);
+
+    const toggleVisibility = () => {
+        setIsVisible(prev => !prev);
+    };
 
     const SkeletonItem = () => (
         <div className="flex items-center gap-3 rounded-lg py-2 animate-pulse">
@@ -134,86 +192,6 @@ const EmojiAttendance = () => {
             </div>
         </div>
     );
-
-    // Filter data based on storedEmployeeId
-    useEffect(() => {
-        try {
-            const storedData = localStorage.getItem('attendanceData');
-            if (storedData) {
-                let parsedData;
-                try {
-                    parsedData = JSON.parse(storedData);
-                } catch (e) {
-                    console.error("Error parsing localStorage data:", e);
-                    parsedData = []; // Default to empty array if parsing fails
-                }
-
-                // Ensure parsedData is an array or convert it to an array if it's an object
-                if (!Array.isArray(parsedData)) {
-                    parsedData = Object.values(parsedData); // Convert non-array object to array
-                }
-
-                // Filter data based on Employee_Id
-                const filteredData = Employee_Id
-                    ? parsedData?.filter((item) => item.Employee_Id === Employee_Id)
-                    : parsedData;
-
-                // Create a flat array from the attendance data
-                const attendanceEntries = [];
-                filteredData.forEach((entry) => {
-                    const { Employee_Id, Name, ...dates } = entry; // Destructure to separate dates
-                    Object.entries(dates).forEach(([date, status]) => {
-                        attendanceEntries.push({ Employee_Id, Name, date, status });
-                    });
-                });
-                setAttendanceData(attendanceEntries);
-
-                // Count attendance types by month
-                const counts = {};
-                attendanceEntries.forEach((entry) => {
-                    const [day, month, year] = entry.date.split('/').map(Number);
-                    const date = new Date(year, month - 1, day); // Month is zero-indexed
-                    const monthYear = date.toLocaleString('default', { month: 'long' }) + ' ' + year;
-                    const attendanceType = entry.status;
-
-                    if (!counts[monthYear]) {
-                        counts[monthYear] = {
-                            "LOP": 0,
-                            "Present": 0,
-                            "Week off": 0,
-                            "Sick leave": 0,
-                            "WFH": 0,
-                            "Emergency leave": 0,
-                            "Abscond": 0,
-                            "Half day": 0,
-                            "Casual leave": 0,
-                            "Half day late login": 0,
-                            "Holiday": 0,
-                        };
-                    }
-
-                    if (attendanceType && counts[monthYear][attendanceType] !== undefined) {
-                        counts[monthYear][attendanceType]++;
-                    }
-                });
-
-                setMonthlyCounts(counts);
-            } else {
-                throw new Error('No attendance data found in localStorage.');
-            }
-        } catch (err) {
-            console.error('Error in useEffect:', err.message);
-        }
-    }, [data, Employee_Id]);
-
-    if (error) return <div>Error loading attendance data</div>;
-
-    // Create an array of month-year options from the monthlyCounts
-    const monthOptions = Object.keys(monthlyCounts);
-
-    const toggleVisibility = () => {
-        setIsVisible(prev => !prev);
-    };
 
     return (
         <div className="w-full px-4">

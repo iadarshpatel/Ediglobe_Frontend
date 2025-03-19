@@ -56,62 +56,56 @@ const Calendar = () => {
   const [currentMonth, setCurrentMonth] = useState(dayjs());
   const [selectedDate, setSelectedDate] = useState(dayjs());
   const [attendanceMap, setAttendanceMap] = useState({});
-  const [employeeId, setEmployeeId] = useState(null);
+  // const [employeeId, setEmployeeId] = useState(null);
 
-  const dispatch = useDispatch();
-  const allDetails = useSelector(state => state.employeesDetails);
+const dispatch = useDispatch();
+const allDetails = useSelector(state => state.employeesDetails);
+const { Employee_Id } = allDetails.data || {};
 
-  const { Employee_Id } = allDetails.data || {};
+const token = localStorage.getItem("Access Token"); // Keep for auth headers
 
-  const token = localStorage.getItem("Access Token");
+const fetcher = (url) =>
+  fetch(url, {
+    headers: {
+      Authorization: token,
+    },
+  }).then((res) => res.json());
 
-  const fetcher = (url) =>
-    fetch(url, {
-      headers: {
-        Authorization: token,
-      },
-    }).then((res) => res.json());
-
-  const { data, error } = useSWR(`${config.hostedUrl}/attendanceDetails/attendance`, fetcher, {
-    onSuccess: (fetchedData) => {
-      localStorage.setItem('attendanceData', JSON.stringify(fetchedData));
-    }
-  });
-
-   // Fetch employee details on component mount
-   useEffect(() => {
-    dispatch(fetchEmployeesDetails());
-  }, [dispatch]);
-
-  useEffect(() => {
-    const storedEmployeeId = localStorage.getItem('employeeId');
-    const storedData = localStorage.getItem('attendanceData');
-
-    if (storedEmployeeId) {
-      setEmployeeId(storedEmployeeId);
-      if (storedData) {
-        const parsedData = JSON.parse(storedData);
-        const employeeRecords = parsedData?.filter(item => item.Employee_Id === storedEmployeeId);
-
-        // Merge all attendance records from different months into one object
-        const mergedAttendance = employeeRecords.reduce((acc, record) => {
-          const { Employee_Id, Name, ...attendance } = record;
-          return { ...acc, ...attendance };
-        }, {});
-        setAttendanceMap(mergedAttendance); 
-      }
-    } else {
-      console.error('No employee ID found. Please log in again.');
-    }
-  }, [data]);
+const { data, error } = useSWR(
+  `${config.hostedUrl}/attendanceDetails/attendance`,
+  fetcher
+);
+console.log("fetching data", data);
 
 
-  if (error) return <div>Failed to load</div>;
-  if (!data && !localStorage.getItem('attendanceData')) {
-    console.log("Data:", data);
-    console.log("LocalStorage attendanceData:", localStorage.getItem('attendanceData'));
-    return <div><SkeletonLoader/></div>;
+// Fetch employee details on component mount
+useEffect(() => {
+  dispatch(fetchEmployeesDetails());
+}, [dispatch]);
+
+// Process API data when available
+useEffect(() => {
+  if(!Employee_Id || !data){
+    console.log("Employee_Id", Employee_Id);
+    console.log("data", data);
+    return;
   }
+  if (data && Employee_Id) {
+    const employeeRecords = data.filter(item => item.Employee_Id === Employee_Id);
+
+    // Merge all attendance records into one object
+    const mergedAttendance = employeeRecords.reduce((acc, record) => {
+      const { Employee_Id, Name, ...attendance } = record;
+      return { ...acc, ...attendance };
+    }, {});
+
+    setAttendanceMap(mergedAttendance);
+  }
+}, [data, Employee_Id]);
+
+if (error) return <div>Failed to load</div>;
+if (!data) return <div><SkeletonLoader/></div>;
+
   
 
   const daysInMonth = currentMonth.daysInMonth();

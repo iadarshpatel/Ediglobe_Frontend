@@ -75,7 +75,6 @@ const { data, error } = useSWR(
   `${config.hostedUrl}/attendanceDetails/attendance`,
   fetcher
 );
-console.log("fetching data", data);
 
 
 // Fetch employee details on component mount
@@ -86,8 +85,6 @@ useEffect(() => {
 // Process API data when available
 useEffect(() => {
   if(!Employee_Id || !data){
-    console.log("Employee_Id", Employee_Id);
-    console.log("data", data);
     return;
   }
   if (data && Employee_Id) {

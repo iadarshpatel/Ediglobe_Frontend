@@ -712,7 +712,7 @@ const DirectPayments = () => {
                                         </div>
                                     </DialogBody>
                                     <DialogFooter className="flex justify-between items-center">
-                                        <Typography variant="sm" className="font-normal text-black opacity-80">
+                                        <Typography variant="small" className="font-normal text-black opacity-80">
                                             <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note:</b>
                                             <span> Once you have filled the <mark>DPS</mark> you can't change and modify it.</span>
                                         </Typography>

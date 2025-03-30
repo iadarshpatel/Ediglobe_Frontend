@@ -68,9 +68,7 @@ const SideBar = () => {
         const { roles } = response.data
         if (roles && Array.isArray(roles)) {
           dispatch(setRole({ role: roles }));
-          console.log("Roles fetched:", roles);
           dispatch(setSelectedRole({ selectedRole: roles[0] || "" }));
-          console.log("Selected Role:", selectedRole);
         } else {
           alert("Invalid role data. Please re-login.");
           navigate("/Employeelogin", { replace: true });

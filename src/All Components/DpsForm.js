@@ -47,7 +47,7 @@ const DpsForm = () => {
                 return;
             }
             setIsLoading(true);
-            const response = await axios.get(`${config.hostedUrl}/dpsForm/dpsFormDataById/${studentPersonalEmail}`, {
+            const response = await axios.get(`${config.hostedUrl}/dpsForm/dpsFormDataByEmailId/${studentPersonalEmail}`, {
                 headers: {
                     Authorization: token,
                 }
@@ -235,7 +235,7 @@ const DpsForm = () => {
                                 </DialogFooter>
                             </Dialog>
                             {!dpsFormData?.length > 0 && (
-                                <Typography variant="sm" className="font-normal text-black opacity-80 mt-2">
+                                <Typography variant="small" className="font-normal text-black opacity-80 mt-2">
                                     <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note:</b>
                                     <span> Use your lead’s <mark>email address</mark> to check the current DPS status🔍.</span>
                                 </Typography>
@@ -243,7 +243,7 @@ const DpsForm = () => {
                             {dpsFormData?.length > 0 ? (
                                 <div className="mt-1 flex flex-col sm:flex-row justify-between items-center">
                                     <Typography
-                                        variant="sm"
+                                        variant="small"
                                         className="font-normal text-green-700 opacity-90 mt-2 text-center sm:text-left">
                                         Successfully found the data, click to <strong
                                             onClick={() => handleOpen("md")}

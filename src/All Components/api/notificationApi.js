@@ -1,47 +1,55 @@
 import axios from 'axios';
-import { useEffect, useState } from 'react';
-import config from "../../config.js";
-import { fetchEmployeesDetails } from "../redux/slice/employeeSlice.js";
-import { useDispatch, useSelector } from "react-redux";
-import { setNotification } from "../redux/slice/notifications.js";
+import config from '../../config.js';
 
-const NotificationApi = () => {
-  const [loading, setLoading] = useState(false);
-  const dispatch = useDispatch();
+const token = localStorage.getItem("Access Token");
 
-  const allDetails = useSelector(state => state.employeesDetails);
-  const { Employee_Id, Department } = allDetails.data || {};
-  const token = localStorage.getItem("Access Token");
-  
-  useEffect(() => {
-    dispatch(fetchEmployeesDetails());
-  }, [dispatch]);
-
-  useEffect(() => {
-    if (!Employee_Id || !Department){
-      return;
-    };
-    const fetchPostAnnouncement = async () => {
-      try {
-        setLoading(true);
-        const requestData = { Employee_Id, Department };
-        const response = await axios.get(`${config.hostedUrl}/notification/getNotification`, {
-          headers: {
-            Authorization: token,
-          },
-          params: requestData,
-        });
-        dispatch(setNotification(response.data));
-        setLoading(false);
-      } catch (error) {
-        console.error("Error fetching Announcement Data:", error);
-        setLoading(false);
-      }
-    };
-    fetchPostAnnouncement();
-  }, [Employee_Id, Department, dispatch]);
-
-  return null;
+export const fetchAnnouncements = async (Employee_Id, Department) => {
+  try {
+    const response = await axios.get(`${config.hostedUrl}/notification/getNotification`, {
+      headers: {
+        Authorization: token,
+      },
+      params: {
+        Employee_Id,
+        Department,
+      },
+    });
+    return response.data; // Return the fetched data
+  } catch (error) {
+    console.error("Error fetching announcements:", error);
+    throw error; // Rethrow the error for handling in the component
+  }
 };
 
-export default NotificationApi;
+export const postAnnouncement = async (announcementToSave) => {
+  try {
+    const response = await axios.post(
+      `${config.hostedUrl}/notification/postNotification`,
+      announcementToSave,
+      {
+        headers: {
+          Authorization: token,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    return response.data; // Return the posted data
+  } catch (error) {
+    console.error("Error posting announcement:", error);
+    throw error; // Rethrow the error for handling in the component
+  }
+};
+
+export const allNotifications = async () => {
+  try {
+    const response = await axios.get(`${config.hostedUrl}/notification/allNotifications`, {
+      headers: {
+        Authorization: token,
+      },
+    });
+    return response.data; // Return the fetched data
+  } catch (error) {
+    console.error("Error fetching all notifications:", error);
+    throw error; // Rethrow the error for handling in the component
+  }
+};

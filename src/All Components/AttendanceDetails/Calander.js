@@ -72,7 +72,7 @@ const fetcher = (url) =>
   }).then((res) => res.json());
 
 const { data, error } = useSWR(
-  `${config.hostedUrl}/attendanceDetails/attendance`,
+  `${config.hostedUrl}/attendance/allrecords`,
   fetcher
 );
 

@@ -7,26 +7,40 @@ import { TiMessages } from "react-icons/ti";
 import { GrAnnounce } from "react-icons/gr";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchEmployeesDetails } from './All Components/redux/slice/employeeSlice'
-import axios from 'axios';
-import config from './config';
+import { postAnnouncement, allNotifications } from './All Components/api/notificationApi';
 
 
 const NotificationTab = () => {
   const [announcementData, setAnnouncementData] = useState([]);
+  console.log(announcementData);
+  
   const [size, setSize] = useState(false);
+
   const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm();
   const watchedFields = watch();
   const isFormEmpty = !Object.values(watchedFields).some((value) => value);
   const allDetails = useSelector(state => state.employeesDetails);
-  const { Employee_Name } = allDetails.data || {};
+  const { Employee_Name, Employee_Id, Department } = allDetails.data || {};
+  
   const dispatch = useDispatch();
 
   const handleOpen = (value) => setSize(value);
 
-  const token = localStorage.getItem("Access Token");
-
   useEffect(() => {
     dispatch(fetchEmployeesDetails());
+  }, [dispatch]);
+
+  // Fetch announcements on component mount
+  useEffect(() => {
+    const loadAnnouncements = async () => {
+      try {
+        const response = await allNotifications();
+        setAnnouncementData(response.data);
+      } catch (error) {
+        console.error("Failed to load announcements:", error);
+      }
+    };
+    loadAnnouncements();
   }, [dispatch]);
 
   const handlePostAnnouncement = () => {
@@ -35,14 +49,12 @@ const NotificationTab = () => {
 
   const formatDateTime = () => {
     const date = new Date();
-  
     // Format date
     const formattedDate = date.toLocaleDateString("en-US", {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     });
-  
     // Format time
     const formattedTime = date.toLocaleTimeString("en-US", {
       hour: '2-digit',
@@ -50,10 +62,10 @@ const NotificationTab = () => {
       second: '2-digit',
       hour12: true, // For AM/PM format
     });
-  
+
     return `${formattedDate}, ${formattedTime}`;
   };
-  
+
   const onSubmit = async (data) => {
     try {
       const formattedDate = formatDateTime();
@@ -67,15 +79,7 @@ const NotificationTab = () => {
         department: data.department,
         announcementsDetails: [announcementDetails],
       };
-      const response = await axios.post(
-        `${config.hostedUrl}/notification/postNotification`, announcementToSave,
-        {
-          headers: {
-            Authorization: token,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await postAnnouncement(announcementToSave);
       alert("Announcement sent successfully!");
       setAnnouncementData((prev) => [...prev, response.data]);
       reset();
@@ -99,8 +103,8 @@ const NotificationTab = () => {
                   strings: [`<span style="color: #16a34a";">with your Employees!</span>`],
                   autoStart: true,
                   loop: true,
-                  delay: 200, 
-                  deleteSpeed: 100, 
+                  delay: 200,
+                  deleteSpeed: 100,
                 }}
               />
             </h1>
@@ -197,7 +201,7 @@ const NotificationTab = () => {
                   </Typography>
                 </label>
                 <div className="relative w-full">
-                <textarea
+                  <textarea
                     placeholder="Enter Message"
                     type="text"
                     {...register("announcement", { required: true, minLength: 2 })}
@@ -257,32 +261,42 @@ const NotificationTab = () => {
               </DialogHeader>
               <DialogBody>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {announcementData.map(department => (
-                    <div key={department._id} className="border p-4 rounded-lg shadow">
-                      <h3 className="font-bold text-xl mb-4 text-center">
-                        {department.department}
-                        <span className="text-sm text-gray-500"> ({department.announcementsDetails.length} messages)</span>
-                      </h3>
-                      {department.announcementsDetails.map(announcement => (
-                        <div key={announcement._id} className="my-2">
-                          <Typography className="font-semibold text-md"><span className='text-black font-semibold'>Title: </span> {announcement.announcementTitle}:</Typography>
-                          <Typography className="text-sm"><span className='text-black font-semibold'>Message: </span>{announcement.announcementMessage}</Typography>
-                          <Typography className="text-sm"><span className='text-black font-semibold'>Date: </span> {announcement.announcementDate}</Typography>
-                          <Typography className="text-sm"><span className='text-black font-semibold'>By: </span> {announcement.announcementBy}</Typography>
-                          <hr></hr>
-                        </div>
-                      ))}
-                    </div>
+                  {announcementData?.map(item => (
+                    item.success && (
+                      <div key={item.data._id} className="border p-4 rounded-lg shadow">
+                        <h3 className="font-bold text-xl mb-4 text-center">
+                          {item.data.department}
+                          <span className="text-sm text-gray-500"> ({item.data.announcementsDetails.length} messages)</span>
+                        </h3>
+                        {item.data.announcementsDetails.map((announcement, index) => (
+                          <div key={index} className="my-2">
+                            <Typography className="font-semibold text-md">
+                              <span className='text-black font-semibold'>Title: </span> {announcement.announcementTitle}
+                            </Typography>
+                            <Typography className="text-sm">
+                              <span className='text-black font-semibold'>Message: </span>{announcement.announcementMessage}
+                            </Typography>
+                            <Typography className="text-sm">
+                              <span className='text-black font-semibold'>Date: </span> {announcement.announcementDate}
+                            </Typography>
+                            <Typography className="text-sm">
+                              <span className='text-black font-semibold'>By: </span> {announcement.announcementBy}
+                            </Typography>
+                            <hr />
+                          </div>
+                        ))}
+                      </div>
+                    )
                   ))}
                 </div>
               </DialogBody>
 
-              <DialogFooter className="flex justify-between items-center">
+              {/* <DialogFooter className="flex justify-between items-center">
                 <Typography variant="sm" className="font-normal text-black opacity-80">
                   <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note:</b>
-                  <span> Once you have filled the <mark>DPS</mark> you can't change and modify it.</span>
+                  <span> List of all Notifications posted from your end.</span>
                 </Typography>
-              </DialogFooter>
+              </DialogFooter> */}
             </Dialog>
           </div>
         </CardBody>

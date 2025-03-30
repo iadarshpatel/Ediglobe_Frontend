@@ -3,7 +3,6 @@ import { persistStore, persistReducer } from 'redux-persist';
 import storage from 'redux-persist/lib/storage';
 import todoReducer from './slice/employeeSlice';
 import roleSlice from './slice/roles';
-import notificationSlice from './slice/notifications';
 import leadGenSlice from './slice/leadGenSlice';
 
 const employeesDetailsPersistConfig = {
@@ -20,7 +19,6 @@ const rolesPersistConfig = {
 const rootReducer = combineReducers({
     employeesDetails: persistReducer(employeesDetailsPersistConfig, todoReducer),
     roles: persistReducer(rolesPersistConfig, roleSlice), 
-    notifications: notificationSlice,
     leadgenfromlp: leadGenSlice,
 });
 

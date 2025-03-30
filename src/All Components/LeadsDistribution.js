@@ -72,7 +72,7 @@ const LeadsDistribution = () => {
       Authorization: token,
     }
   }).then((res) => res.json());
-  const { data, error } = useSWR(`${config.hostedUrl}/leadsDistribute/pgfl`, fetcher, {
+  const { data, error } = useSWR(`${config.hostedUrl}/leads/pgfl`, fetcher, {
   });
 
   // Fetch employee details on component mount

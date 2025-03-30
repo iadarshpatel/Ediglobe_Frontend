@@ -1,11 +1,34 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import LottieFile from './LottieFile';
 import { Card, CardBody, Typography } from '@material-tailwind/react';
 import Page404 from './Page404';
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchAnnouncements } from './api/notificationApi';
+import { fetchEmployeesDetails } from './redux/slice/employeeSlice';
 
 const Notification = () => {
-  const notificationData = useSelector((state) => state.notifications.data);
+  const [notificationData, setNotificationData] = useState(null);
+  
+  const allDetails = useSelector(state => state.employeesDetails);
+  const { Employee_Id, Department } = allDetails.data || {};
+  
+  const dispatch = useDispatch();
+
+  useEffect(() => {
+    dispatch(fetchEmployeesDetails());
+  }, [dispatch]);
+
+  useEffect(() => {
+    const loadAnnouncements = async () => {
+      try {
+        const response = await fetchAnnouncements(Employee_Id, Department);
+        setNotificationData(response.data);
+      } catch (error) {
+        console.error("Failed to load announcements:", error);
+      }
+    };
+    loadAnnouncements();
+  }, [dispatch, Employee_Id, Department]);
 
   return (
     <>

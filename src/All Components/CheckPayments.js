@@ -26,7 +26,7 @@ const CheckPayments = () => {
         Authorization: token,
       },
     }).then((res) => res.json());
-  const { data, error: swrError } = useSWR(`${config.hostedUrl}/paymentCount/payment/count`, fetcher,
+  const { data, error: swrError } = useSWR(`${config.hostedUrl}/payment/count`, fetcher,
     {
       refreshInterval: 4000,
     }
@@ -61,7 +61,7 @@ const CheckPayments = () => {
 
     try {
       const token = localStorage.getItem("Access Token");
-      const response = await axios.get(`${config.hostedUrl}/paymentCount/searchpayment/${query}`, {
+      const response = await axios.get(`${config.hostedUrl}/payment/searchpayment/${query}`, {
         headers: {
           Authorization: token
         }

@@ -11,6 +11,7 @@ const useLogout = () => {
         localStorage.removeItem('isLoggedIn');
         localStorage.removeItem('loginTime');
         localStorage.removeItem('Role');
+        localStorage.removeItem('toastShown');
         dispatch(logoutRole());
         navigate('/Employeelogin', { replace: true });
     };

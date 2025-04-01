@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, CardBody, Dialog, DialogBody, DialogFooter, DialogHeader, Typography } from '@material-tailwind/react';
+import { Button, CardBody, Dialog, DialogBody, DialogFooter, DialogHeader, typography, Typography } from '@material-tailwind/react';
 import Typewriter from 'typewriter-effect';
 import { useForm } from 'react-hook-form';
 import { MdOutlineError } from 'react-icons/md';
@@ -12,8 +12,9 @@ import { postAnnouncement, allNotifications } from './All Components/api/notific
 
 const NotificationTab = () => {
   const [announcementData, setAnnouncementData] = useState([]);
-  console.log(announcementData);
-  
+  const [selectedDepartment, setSelectedDepartment] = useState(""); // State for selected department
+  const [filteredAnnouncements, setFilteredAnnouncements] = useState([]); // State for filtered announcements
+
   const [size, setSize] = useState(false);
 
   const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm();
@@ -21,7 +22,7 @@ const NotificationTab = () => {
   const isFormEmpty = !Object.values(watchedFields).some((value) => value);
   const allDetails = useSelector(state => state.employeesDetails);
   const { Employee_Name, Employee_Id, Department } = allDetails.data || {};
-  
+
   const dispatch = useDispatch();
 
   const handleOpen = (value) => setSize(value);
@@ -45,6 +46,7 @@ const NotificationTab = () => {
 
   const handlePostAnnouncement = () => {
     handleOpen("xxl");
+    setSelectedDepartment("");
   }
 
   const formatDateTime = () => {
@@ -88,6 +90,16 @@ const NotificationTab = () => {
       alert(errorMessage);
     }
   };
+
+  useEffect(() => {
+    // Filter announcements based on selected department
+    if (selectedDepartment) {
+      const filtered = announcementData.find(department => department.department === selectedDepartment);
+      setFilteredAnnouncements(filtered ? filtered.announcementsDetails : []);
+    } else {
+      setFilteredAnnouncements([]);
+    }
+  }, [selectedDepartment, announcementData]);
 
   const handleSubmitAnnounce = handleSubmit(onSubmit);
 
@@ -261,33 +273,46 @@ const NotificationTab = () => {
               </DialogHeader>
               <DialogBody>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {announcementData?.map(item => (
-                    item.success && (
-                      <div key={item.data._id} className="border p-4 rounded-lg shadow">
-                        <h3 className="font-bold text-xl mb-4 text-center">
-                          {item.data.department}
-                          <span className="text-sm text-gray-500"> ({item.data.announcementsDetails.length} messages)</span>
-                        </h3>
-                        {item.data.announcementsDetails.map((announcement, index) => (
-                          <div key={index} className="my-2">
-                            <Typography className="font-semibold text-md">
-                              <span className='text-black font-semibold'>Title: </span> {announcement.announcementTitle}
-                            </Typography>
-                            <Typography className="text-sm">
-                              <span className='text-black font-semibold'>Message: </span>{announcement.announcementMessage}
-                            </Typography>
-                            <Typography className="text-sm">
-                              <span className='text-black font-semibold'>Date: </span> {announcement.announcementDate}
-                            </Typography>
-                            <Typography className="text-sm">
-                              <span className='text-black font-semibold'>By: </span> {announcement.announcementBy}
-                            </Typography>
-                            <hr />
-                          </div>
-                        ))}
+                  <div className="mb-4">
+                    <label htmlFor="department" className="block text-gray-700 font-bold mb-2">Select Department:</label>
+                    <select
+                      id="department"
+                      value={selectedDepartment}
+                      onChange={(e) => setSelectedDepartment(e.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded"
+                    >
+                      <option value="">-- Select a Department --</option>
+                      {announcementData.map(department => (
+                        <option key={department._id} value={department.department}>
+                          {department.department}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Render announcements for the selected department */}
+                  {filteredAnnouncements.length > 0 ? (
+                    filteredAnnouncements.map(announcement => (
+                      <div key={announcement._id} className="border p-2 rounded-lg shadow mb-2">
+                        <Typography className="font-semibold text-md">
+                          <span className='text-black font-semibold'>Title: </span> {announcement.announcementTitle}
+                        </Typography>
+                        <Typography className="text-sm">
+                          <span className='text-black font-semibold'>Date: </span> {announcement.announcementDate}
+                        </Typography>
+                        <Typography className="text-sm">
+                          <span className='text-black font-semibold'>Message: </span> {announcement.announcementMessage}
+                        </Typography>
+                        <Typography className="text-sm">
+                          <span className='text-black font-semibold'>By: </span> {announcement.announcementBy}
+                        </Typography>
                       </div>
-                    )
-                  ))}
+                    ))
+                  ) : (
+                    <Typography variant="sm" color="gray" className="font-normal text-blue-gray-500">
+                      No announcements available for this department.
+                    </Typography>
+                  )}
                 </div>
               </DialogBody>
 

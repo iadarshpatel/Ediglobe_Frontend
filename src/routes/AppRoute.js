@@ -12,8 +12,7 @@ import LeadsDistribution from '../All Components/LeadsDistribution';
 import Notification from '../All Components/Notification';
 import LeadGen from '../All Components/LeadGen';
 import DisplayProfile from '../All Components/Profile/DisplayProfile';
-import TeamTree from '../All Components/Team Structure/Tree';
-import TeamStructure from '../All Components/Team Structure/TeamStructure';
+import team from '../All Components/Team Structure/OrgChart'
 import DPS from '../All Components/DpsForm';
 import AccessControl from '../All Components/Admin Access/AccessControl';
 import LeadAssign from '../All Components/Admin Access/LeadAssign';
@@ -50,9 +49,8 @@ const ROUTES = {
     { path: "LeadsDistribution", element: LeadsDistribution, roles: ROUTE_ROLES.SALES_POSTSALES },
     { path: "Notification", element: Notification, roles: ROUTE_ROLES.SALES_POSTSALES },
     { path: "leadgen", element: LeadGen, roles: ROUTE_ROLES.SALES_POSTSALES },
+    { path: "team", element: team, roles: ROUTE_ROLES.allRoles },
     { path: "profile", element: DisplayProfile, roles: ROUTE_ROLES.allRoles },
-    { path: "team", element: TeamTree, roles: ROUTE_ROLES.allRoles },
-    { path: "teamStructure", element: TeamStructure, roles: ROUTE_ROLES.allRoles },
     { path: "DPS", element: DPS, roles: ROUTE_ROLES.SALES_POSTSALES },
     { path: "leadsassign", element: LeadAssign, roles: ROUTE_ROLES.ADMIN_ONLY },
     { path: "accesscontrol", element: AccessControl, roles: ROUTE_ROLES.ADMIN_ONLY },

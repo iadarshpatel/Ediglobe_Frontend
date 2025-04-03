@@ -47,7 +47,7 @@ const ClockInOut = () => {
       if (!Employee_Id || !token) return; // Skip API call if either Employee_Id or token is missing.
       try {
         setLoader((prevLoader) => ({ ...prevLoader, fetching: true }));
-        const response = await axios.get(`${config.hostedUrl}/attendanceLogs/${Employee_Id}`, {
+        const response = await axios.get(`${config.hostedUrl}/attendance/${Employee_Id}`, {
           headers: {
             Authorization: token,
           },
@@ -191,7 +191,7 @@ const ClockInOut = () => {
             try {
               setLoader({ ...loader, punching: true });
               const token = localStorage.getItem("Access Token");
-              const response = await axios.post(`${config.hostedUrl}/logs/attendanceLogsPost`, clockInlog, {
+              const response = await axios.post(`${config.hostedUrl}/attendance/punches`, clockInlog, {
                 headers: {
                   Authorization: token,
                   "Content-Type": "application/json",
@@ -252,7 +252,7 @@ const ClockInOut = () => {
           try {
             setLoader({ ...loader, punching: true });
             const token = localStorage.getItem("Access Token");
-            const response = await axios.post(`${config.hostedUrl}/logs/attendanceLogsPost`, newLog, {
+            const response = await axios.post(`${config.hostedUrl}/attendance/punches`, newLog, {
               headers: {
                 Authorization: token,
                 "Content-Type": "application/json",
@@ -262,6 +262,7 @@ const ClockInOut = () => {
             const updatedLogs = [...updatedAttendanceLogs, newLog];
             // setLogs(updatedLogs);
             setUpdatedAttendanceLogs(updatedLogs);
+            console.log(updatedLogs);
 
             // Clear clock-in state
             setIsClockedIn(false);

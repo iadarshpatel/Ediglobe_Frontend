@@ -113,7 +113,7 @@ const EmojiAttendance = () => {
             },
         }).then((res) => res.json());
     
-    const { data, error } = useSWR(`${config.hostedUrl}/attendanceDetails/attendance`, fetcher, {
+    const { data, error } = useSWR(`${config.hostedUrl}/attendance/allrecords`, fetcher, {
         refreshInterval: 4000,
     });
     // Fetch employee details on component mount

@@ -125,8 +125,7 @@ const LeadsDistribution = () => {
     setSearchQuery(event.target.value);
   };
 
-  const filteredRows = Array.isArray(data)
-    ? data.filter((row) => {
+  const filteredRows = Array.isArray(data)? data.filter((row) => {
       const matchedLead = matchedLeads.find(lead => lead.id === row.id);
       const matchedStatus = matchedLead ? matchedLead.status : undefined;
 
@@ -286,8 +285,6 @@ const LeadsDistribution = () => {
   };
 
 
-  if (error) return <div><Page404 /></div>;
-
   return (
     <>
       <div className="flex w-full h-full my-1 opacity-1">
@@ -308,7 +305,11 @@ const LeadsDistribution = () => {
                 PGFL Updated till Now:
               </DialogHeader>
               <DialogBody className="max-h-[500px] overflow-y-auto">
-                {matchedLeads.map((lead) => (
+                {!matchedLeads || matchedLeads.length === 0 ? (
+                  <div className="text-center py-4">
+                    <p className="text-lg font-semibold text-gray-600">No leads found</p>
+                  </div>
+                ) : Array.isArray(matchedLeads) && matchedLeads.map((lead) => (
                   <div
                     key={lead.id}
                     className="grid grid-cols-2 gap-4 mb-4 p-2 overflow-y-auto rounded-xl border border-gray-300 custom-shadow sm:grid-cols-2">

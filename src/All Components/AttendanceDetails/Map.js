@@ -262,7 +262,6 @@ const ClockInOut = () => {
             const updatedLogs = [...updatedAttendanceLogs, newLog];
             // setLogs(updatedLogs);
             setUpdatedAttendanceLogs(updatedLogs);
-            console.log(updatedLogs);
 
             // Clear clock-in state
             setIsClockedIn(false);

@@ -4,5 +4,4 @@ const config = {
     // hostedUrl: "https://ediglobe-backend-main.onrender.com/api/v1",
     hostedUrl: "https://ediglobe-backend-1mqy.onrender.com/api/v1"
   };
-  
   export default config;

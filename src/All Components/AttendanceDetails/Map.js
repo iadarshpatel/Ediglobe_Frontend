@@ -155,7 +155,7 @@ const ClockInOut = () => {
           const distance = calculateDistance(latitude, longitude, targetLocation.lat, targetLocation.lng);
 
           // Check if user is within the 1300-meter threshold
-          if (distance <= 130000) {
+          if (distance <= 1300) {
 
             // Fetch the address of the current location
             const fetchedAddress = await fetchAddress(latitude, longitude);

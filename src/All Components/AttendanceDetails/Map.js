@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import config from "../../config.js";
 import { GoogleMap, Marker, useJsApiLoader } from "@react-google-maps/api";
 import MarkerIcon from "../../assets/marker.gif";
 import { Button, Card, Dialog, DialogBody, DialogFooter, DialogHeader, Typography } from "@material-tailwind/react";
@@ -8,6 +7,7 @@ import { BsClockHistory } from "react-icons/bs";
 import { ArrowRightCircleIcon } from '@heroicons/react/24/solid';
 import { useDispatch, useSelector } from "react-redux";
 import { fetchEmployeesDetails } from "../redux/slice/employeeSlice";
+import { clockIn, clockOut, fetchAttendanceByEmployeeId } from '../api/attendanceApi'
 
 const ClockInOut = () => {
   const [loader, setLoader] = useState({ punching: false, fetching: true });
@@ -24,34 +24,27 @@ const ClockInOut = () => {
 
   const [size, setSize] = useState(false);
   const handleOpen = (value) => setSize(value);
-  
+
   const dispatch = useDispatch();
   const allDetails = useSelector(state => state.employeesDetails);
-  const { Employee_Id } = allDetails.data || {};
-
-  const token = localStorage.getItem("Access Token");
+  const { Employee_Id, Office_Email, Employee_Name } = allDetails.data || {};
 
   const targetLocation = {
     lat: 12.8903909,
     lng: 77.6421465,
   };
 
-   // Fetch employee details on component mount
-   useEffect(() => {
+  // Fetch employee details on component mount
+  useEffect(() => {
     dispatch(fetchEmployeesDetails());
   }, [dispatch]);
 
-  // Data from api
   useEffect(() => {
     const fetchEmployeeAttendanceLogs = async () => {
-      if (!Employee_Id || !token) return; // Skip API call if either Employee_Id or token is missing.
+      if (!Employee_Id) return;
       try {
         setLoader((prevLoader) => ({ ...prevLoader, fetching: true }));
-        const response = await axios.get(`${config.hostedUrl}/attendance/${Employee_Id}`, {
-          headers: {
-            Authorization: token,
-          },
-        });
+        const response = await fetchAttendanceByEmployeeId(Employee_Id);
         setUpdatedAttendanceLogs(response.data);
       } catch (error) {
         console.error("Error fetching employee attendance logs:", error);
@@ -60,57 +53,58 @@ const ClockInOut = () => {
       }
     };
     fetchEmployeeAttendanceLogs();
-  }, [Employee_Id, token]);
-  
+  }, [Employee_Id]);
+
   const formatDateTime = () => {
     const date = new Date();
     const todayDate = date.toLocaleDateString("en-US", { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + date.toLocaleDateString("en-US", { weekday: 'long' });
     return todayDate;
   };
+
   function formatStandardTime(isoString) {
     if (!isoString || isoString === "N/A") {
       return "NA"; // Return 'NA' for invalid or missing input
     }
-  
+
     const date = new Date(isoString);
-  
+
     // Check if the date is valid
     if (isNaN(date.getTime())) {
       return "NA";
     }
-  
+
     const day = String(date.getDate()).padStart(2, '0');
     const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are 0-based
     const year = date.getFullYear();
-  
+
     let hours = date.getHours();
     const minutes = String(date.getMinutes()).padStart(2, '0');
     const seconds = String(date.getSeconds()).padStart(2, '0');
-  
+
     const ampm = hours >= 12 ? 'PM' : 'AM';
     hours = hours % 12 || 12; // Convert 0 hour to 12 for AM/PM
-  
+
     return `${day}/${month}/${year} ${String(hours).padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
   }
 
   useEffect(() => {
-    const { clockInTime, clockOutTime, clockInAddress, attendanceMarkDate } = updatedAttendanceLogs.length > 0 ? updatedAttendanceLogs[updatedAttendanceLogs.length - 1] : {};
+    const { clockInTime, clockOutTime, clockInAddress } = updatedAttendanceLogs.length > 0 ? updatedAttendanceLogs[updatedAttendanceLogs.length - 1] : {};
     const isClockedIn = !!clockInTime;
     const isClockedOut = isClockedIn && !!clockOutTime;
 
     if (!isClockedIn && !isClockedOut) {
       setIsClockedIn(false);
-      setTodayDay(attendanceMarkDate || formatDateTime());
+      setTodayDay(formatDateTime());
     }
     else if (isClockedIn && !isClockedOut) {
       setIsClockedIn(true);
       setClockInTime(new Date(clockInTime));
       setAddress(clockInAddress || "Address not found.");
-      setTodayDay(attendanceMarkDate || formatDateTime());
+      setTodayDay(formatDateTime());
     }
     else if (isClockedIn && isClockedOut) {
       setIsClockedIn(false);
-      setTodayDay(attendanceMarkDate || formatDateTime());
+      setTodayDay(formatDateTime());
     }
   }, [updatedAttendanceLogs]);
 
@@ -161,7 +155,7 @@ const ClockInOut = () => {
           const distance = calculateDistance(latitude, longitude, targetLocation.lat, targetLocation.lng);
 
           // Check if user is within the 1300-meter threshold
-          if (distance <= 1300) {
+          if (distance <= 130000) {
 
             // Fetch the address of the current location
             const fetchedAddress = await fetchAddress(latitude, longitude);
@@ -185,25 +179,17 @@ const ClockInOut = () => {
               clockInLongitude: longitude,
               attendanceMarkDate: formattedDate,
               employeeId: Employee_Id,
+              userEmail: Office_Email,
+              Employee_Name,
             };
-
-            // API call to save attendance log
             try {
               setLoader({ ...loader, punching: true });
-              const token = localStorage.getItem("Access Token");
-              const response = await axios.post(`${config.hostedUrl}/attendance/punches`, clockInlog, {
-                headers: {
-                  Authorization: token,
-                  "Content-Type": "application/json",
-                },
-              });
-
-              // Update logs in state
+              await clockIn(clockInlog);
               const updatedLogs = [...updatedAttendanceLogs, clockInlog];
               setUpdatedAttendanceLogs(updatedLogs);
             } catch (error) {
-              console.error("Error saving log:", error);
               alert("Failed to save log. Please try again.");
+              console.error("Error saving log:", error);
             } finally {
               setLoader({ ...loader, punching: false });
             }
@@ -247,17 +233,13 @@ const ClockInOut = () => {
             clockOutLongitude: longitude,
             attendanceMarkDate: todayDay,
             employeeId: Employee_Id,
+            userEmail: Office_Email,
+            Employee_Name,
           };
 
           try {
             setLoader({ ...loader, punching: true });
-            const token = localStorage.getItem("Access Token");
-            const response = await axios.post(`${config.hostedUrl}/attendance/punches`, newLog, {
-              headers: {
-                Authorization: token,
-                "Content-Type": "application/json",
-              },
-            });
+            await clockOut(newLog);
             alert("Clocked Out Successfully!");
             const updatedLogs = [...updatedAttendanceLogs, newLog];
             // setLogs(updatedLogs);
@@ -329,7 +311,7 @@ const ClockInOut = () => {
             <div className="h-4 bg-gray-400 rounded w-3/5"></div>
             <div className="h-4 bg-gray-400 rounded w-1/4"></div>
           </div>
-  
+
           {/* Middle Section */}
           <div className="flex mb-2">
             <div className="bg-gray-400 rounded-full h-7 w-7"></div>
@@ -338,13 +320,13 @@ const ClockInOut = () => {
               <div className="h-4 bg-gray-400 rounded w-3/4"></div>
             </div>
           </div>
-  
+
           {/* Conditional Section */}
           <div className="space-y-2">
             <div className="h-4 bg-gray-400 rounded w-full"></div>
             <div className="h-4 bg-gray-400 rounded w-2/3"></div>
           </div>
-  
+
           {/* Buttons */}
           <div className="flex gap-2 mt-3">
             <div className="h-10 bg-gray-400 rounded w-3/4"></div>
@@ -354,12 +336,12 @@ const ClockInOut = () => {
       </div>
     );
   };
-  
+
   return (
     <>
       <div className="w-full lg:w-1/2 flex justify-end">
-        {loader.fetching ? 
-          <SkeletonCard/>
+        {loader.fetching ?
+          <SkeletonCard />
           : (
             <Card className="w-full lg:w-3/5 rounded-lg border border-gray-300 py-2 px-2">
               <Typography className="flex justify-between items-center mb-1 text-gray-600 text-xs font-normal">
@@ -504,8 +486,8 @@ const ClockInOut = () => {
                   Attendance Logs:
                 </Typography>
                 <Button variant="text" color="red" onClick={() => handleOpen(null)} className="mr-1 border border-red-700">
-                      Cancel
-                    </Button>
+                  Cancel
+                </Button>
               </div>
               <div className="flex flex-col items-start gap-2 mt-1">
                 <div className="flex items-center gap-2">
@@ -564,8 +546,8 @@ const ClockInOut = () => {
                     </div>
                     <div className="p-4">
                       <p className="text-sm font-medium text-gray-700">
-                        <strong className="block text-gray-900">Employee ID: 
-                        {log.Employee_Id}</strong>
+                        <strong className="block text-gray-900">Employee ID:
+                          {log.Employee_Id}</strong>
                       </p>
                       <p className="text-sm font-medium text-gray-700 mt-2">
                         <strong className="block text-gray-900">Clock In Time:</strong>

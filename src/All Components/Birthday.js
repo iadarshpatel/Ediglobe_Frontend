@@ -6,32 +6,25 @@ import axios from 'axios';
 import config from '../config.js';
 
 const Birthday = () => {
-  const [birthday, setBirthday] = useState([]);
+  const [todayBirthday, setTodayBirthday] = useState([]);
+  
   useEffect(() => {
     const getBirthdays = async () => {
       const token = localStorage.getItem("Access Token");
-      const response = await axios.get(`${config.hostedUrl}/employee/allemployees`, {headers: {
-        Authorization: token
-      }});
-      setBirthday(Array.isArray(response.data) ? response.data : []);
+      const response = await axios.get(`${config.hostedUrl}/birthdays/today`, {
+        headers: {
+          Authorization: token
+        }
+      });
+      setTodayBirthday(response.data);
     };
     getBirthdays();
   }, []);
-
-  const today = new Date();
-  const todayDate = today.getDate().toString().padStart(2, '0'); 
-  const todayMonth = (today.getMonth() + 1).toString().padStart(2, '0');
   
-  // Filter birthday array to only include employees with birthdays today
-   const todayBirthdays = birthday.filter(item => {
-    const [day, month] = item.DOB.split('-').map(part => part.trim()); // Split and trim the DOB into day and month
-    const isBirthdayToday = day === todayDate && month === todayMonth;
-    return isBirthdayToday;
-  });
 
   return (
     <div className="relative flex flex-col justify-between mt-auto mt-2 bg-black text-white py-3 rounded-lg shadow-md">
-      {todayBirthdays.length > 0 ? (
+      {todayBirthday.length > 0 ? (
         <Carousel
           loop={true}
           autoplay={true}
@@ -53,7 +46,7 @@ const Birthday = () => {
             </div>
           )}
         >
-          {todayBirthdays.map((item, index) => (
+          {todayBirthday.map((item, index) => (
             <div key={index} className="relative flex items-center justify-center">
               <div className="absolute top-1 left-0 right-0 flex flex-col items-center justify-center opacity-15 text-5xl font-bold text-gray-200">
                 <Typography variant="h4">Happy</Typography>

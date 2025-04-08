@@ -7,6 +7,8 @@ const useLogout = () => {
     const dispatch = useDispatch();
 
     const handleLogout = () => {
+        localStorage.removeItem('employeeId');
+        localStorage.removeItem('Employee_Name');
         localStorage.removeItem('Access Token');
         localStorage.removeItem('isLoggedIn');
         localStorage.removeItem('loginTime');

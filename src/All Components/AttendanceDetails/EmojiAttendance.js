@@ -124,7 +124,6 @@ const EmojiAttendance = () => {
     // Process API data directly
     useEffect(() => {
         if (!data) {
-            console.warn("No attendance data found from API.");
             setAttendanceData([]); // Empty array if no data is received
             setMonthlyCounts({});
             return;

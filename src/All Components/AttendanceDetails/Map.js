@@ -420,15 +420,10 @@ const ClockInOut = () => {
         handler={handleOpen}
       >
         <DialogHeader className="text-center sm:text-left">
-          You are
-          <h1
-            className={`text-sm sm:text-base font-bold border border-gray-400 rounded-lg mx-2 p-1 
-        ${isClockedIn ? "text-green-800" : "text-red-800"}
-      `}
-          >
+          You are <h1 className={`text-sm sm:text-base font-bold border border-gray-400 rounded-lg mx-2 p-1 ${isClockedIn ? "text-green-800" : "text-red-800"}`}>
             {isClockedIn ? "Clocked In" : "Clocked Out"}
           </h1>
-          In ❤️
+          in at <h1 className={"text-sm sm:text-base text-green-800 font-bold border border-gray-400 rounded-lg mx-2 p-1"}>{clockInTime?.toLocaleString()}</h1>
         </DialogHeader>
         <Typography className="flex justify-between items-center mb-1 text-gray-600 text-xs font-normal">
           {/* Additional content can go here */}

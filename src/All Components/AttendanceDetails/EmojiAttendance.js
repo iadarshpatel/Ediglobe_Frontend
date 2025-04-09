@@ -171,7 +171,7 @@ const EmojiAttendance = () => {
     }, [data, Employee_Id]); // Re-run when `data` or `Employee_Id` changes
     
 
-    if (error) return <div>Error loading attendance data</div>;
+    // if (error) return <div>Error loading attendance data</div>;
 
     // Create an array of month-year options from the monthlyCounts
     const monthOptions = Object.keys(monthlyCounts);

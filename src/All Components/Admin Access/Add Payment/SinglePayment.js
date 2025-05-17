@@ -1,0 +1,658 @@
+import React, { useEffect, useState } from 'react';
+import LottieFile from '../../LottieFile';
+import config from '../../../config';
+import { Button, Card, Chip, Dialog, DialogBody, DialogFooter, DialogHeader, Typography } from '@material-tailwind/react';
+import { useForm } from 'react-hook-form';
+import Typewriter from 'typewriter-effect';
+import { useDispatch, useSelector } from "react-redux";
+import { fetchEmployeesDetails } from '../../redux/slice/employeeSlice'
+import { MdEmail } from "react-icons/md";
+import { FaUserCheck, FaSquarePhone, FaRegCalendarCheck } from "react-icons/fa6";
+import { BiSolidSelectMultiple } from "react-icons/bi";
+import { MdOutlineError } from "react-icons/md";
+import axios from 'axios';
+import { Hourglass } from 'react-loader-spinner';
+import { TicketIcon } from '@heroicons/react/24/solid';
+import { toastConfig } from '../../utils/toastConfig';
+import { Toaster, toast } from 'react-hot-toast';
+import { Link } from "react-router-dom";
+
+const SinglePayment = () => {
+    const [paymentId, setPaymentId] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+    const [dpsFormData, setDpsFormData] = useState(false);
+    const [selectedFileName, setSelectedFileName] = useState('');
+
+    const [size, setSize] = useState(false);
+
+    const handleOpen = (value) => setSize(value);
+    const allDetails = useSelector(state => state.employeesDetails);
+    const { Employee_Id, Employee_Name } = allDetails.data || {};
+    const dispatch = useDispatch();
+    const { register, handleSubmit, setValue, reset, formState: { errors, isSubmitting } } = useForm();
+
+    const [employeeDetails, setEmployeeDetails] = useState({
+        Employee_Id: '',
+        Employee_Name: ''
+    });
+
+
+    const handleFileChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setSelectedFileName(file.name);
+        }
+    };
+
+    const handlePaymentIdChange = (e) => {
+        setPaymentId(e.target.value);
+        setIsLoading(false);
+    };
+
+    const handleBulkImport = () => {
+        handleOpen("md");
+        setSelectedFileName("");
+    }
+
+    const CheckPaymentIdStatus = async () => {
+        try {
+            const token = localStorage.getItem("Access Token");
+            if (!paymentId || paymentId.trim() === "") {
+                toast.error("PaymentId is invalid or blank", toastConfig.error);
+                return;
+            }
+            setIsLoading(true);
+            const response = await axios.get(`${config.hostedUrl}/payment/checkPaymentStatusById/${paymentId}`, {
+                headers: {
+                    Authorization: token,
+                }
+            });
+            if (response.data && response.data.success === true) {
+                toast.success("Payment Already Added", toastConfig.success)
+                setPaymentId("");
+                setIsLoading(false);
+            } else {
+                toast.error("No data found.", toastConfig.error);
+                setPaymentId("");
+                setIsLoading(false);
+            }
+        } catch (error) {
+            const errorMessage = error.response?.data?.message;
+            toast.error(errorMessage, toastConfig.error);
+        } finally {
+            setIsLoading(false);
+        }
+    }
+    const formatDateTime = () => {
+        const date = new Date();
+        const todayDate = date.toLocaleDateString("en-US", { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + date.toLocaleDateString("en-US", { weekday: 'long' });
+        return todayDate;
+    };
+
+    useEffect(() => {
+        dispatch(fetchEmployeesDetails());
+    }, [dispatch]);
+
+    useEffect(() => {
+        if (Employee_Id && Employee_Name) {
+            setEmployeeDetails({ Employee_Id, Employee_Name });
+            setValue("Employee_Id", Employee_Id);
+            setValue("Employee_Name", Employee_Name);
+        }
+    }, [Employee_Id, Employee_Name, setValue]);
+
+    const onSubmit = async (data) => {
+        const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const formattedDate = formatDateTime();
+        const dataWithDate = { ...data, DateOfDpsFilled: formattedDate };
+        await delay(4000);
+        try {
+            const token = localStorage.getItem("Access Token");
+            const dpsFormDataSafe = dpsFormData || {};
+            const { studentPersonalEmail, domainOpted } = data;
+            if (studentPersonalEmail === dpsFormDataSafe.studentPersonalEmail &&
+                domainOpted === dpsFormDataSafe.domainOpted
+            ) {
+                toast.error("DPS data already exists for the provided email.", toastConfig.error);
+                return;
+            }
+            const response = await axios.post(`${config.hostedUrl}/dpsForm/dpsFormData`, dataWithDate, {
+                headers: {
+                    Authorization: token,
+                    "Content-Type": "application/json",
+                },
+            });
+            setDpsFormData(response.data);
+            toast.success("DPS data updated successfully!", toastConfig.success);
+            reset();
+            window.location.reload();
+        } catch (error) {
+            const errorMessage = error.response?.data?.error || 'Failed to update DPS data';
+            toast.error(errorMessage, toastConfig.error);
+        } finally {
+            setDpsFormData([]);
+        }
+    };
+
+    return (
+        <>
+            <div className="flex w-full h-full mt-1 opacity-1">
+                {/* <LottieFile /> */}
+                <Card className="h-full w-full mx-2 opacity-1 bg-custom shadow-none">
+                    <Toaster position="bottom-right" reverseOrder={false} />
+                    <div className="w-full flex flex-col sm:flex-row gap-2 mt-1 pt-3 z-10 px-4 rounded-border bg-transparent">
+                        <div className="w-full sm:w-1/2 mb-3">
+                            <Typography variant="md" color="blue-gray" className="font-bold">
+                                Check your Payment Status:
+                            </Typography>
+                            <div className="relative flex flex-col gap-2 md:flex-row items-center w-full">
+                                <div className="relative w-full">
+                                    <FaUserCheck className="absolute left-3 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                    <input
+                                        type="text"
+                                        placeholder="Enter student paymentId"
+                                        value={paymentId}
+                                        onChange={handlePaymentIdChange}
+                                        className="w-full py-2.5 pl-10 pr-3 bg-transparent placeholder:text-slate-400 text-slate-600 text-sm border border-gray-400 rounded-md transition duration-300 ease focus:outline-none focus:border-black-400 hover:border-black-300 shadow-sm focus:shadow-lg focus:shadow-gray-400"
+                                    />
+                                </div>
+                                <Button
+                                    className="w-full md:w-auto bg-black text-white rounded-lg"
+                                    type="button"
+                                    onClick={CheckPaymentIdStatus}>
+                                    {isLoading ? (
+                                        <Hourglass
+                                            visible={true}
+                                            height="20"
+                                            width="16"
+                                            ariaLabel="hourglass-loading"
+                                            colors={["white"]}
+                                        />
+                                    ) : (
+                                        "Check"
+                                    )}
+                                </Button>
+                            </div>
+                            <Typography variant="small" className="font-normal text-black opacity-80 mt-2">
+                                <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note:</b>
+                                <span> Check the presence of <mark>payment ID</mark> into Database.</span>
+                            </Typography>
+                        </div>
+                        <div className="w-full sm:w-1/2 mb-3  flex items-center">
+                            <div className="relative p-3 flex flex-col justify-evenly gap-2 md:flex-row items-center w-full">
+                                <Button
+                                    className="w-full md:w-auto bg-black text-white rounded-lg"
+                                    type="button"
+                                    onClick={handleBulkImport}>
+                                    Import Bulk Payment
+                                </Button>
+                                <Button
+                                    className="w-full md:w-auto bg-black text-white rounded-lg"
+                                    type="button">
+                                    Import Bulk Payment
+                                </Button>
+                            </div>
+                        </div>
+                        <Dialog open={size === "md"} size={size || "md"} handler={handleOpen}
+                            className="h-3/4 overflow-y-auto m-2">
+                            <DialogHeader className="text-center sm:text-left">
+                                <h1 className="flex">
+                                    Bulk Upload Payment
+                                </h1>
+                                <div className="absolute right-4">
+                                    <Button className="bg-black w-auto py-4 px-4" onClick={() => handleOpen(null)}>
+                                        <span>Back To 🏠</span>
+                                    </Button>
+                                </div>
+                            </DialogHeader>
+                            <DialogBody className='w-full p-3'>
+                                <div className="grid gap-12 max-w-3xl mx-auto">
+                                    <div htmlFor="uploadFile1"
+                                        className="bg-gray-100 text-center px-4 rounded w-full h-80 flex flex-col items-center justify-center cursor-pointer border-2 border-black border-dashed">
+                                        <div className="py-6">
+                                            <svg xmlns="http://www.w3.org/2000/svg" className="w-10 mb-3 fill-gray-600 inline-block" viewBox="0 0 32 32">
+                                                <path d="M23.75 11.044a7.99 7.99 0 0 0-15.5-.009A8 8 0 0 0 9 27h3a1 1 0 0 0 0-2H9a6 6 0 0 1-.035-12 1.038 1.038 0 0 0 1.1-.854 5.991 5.991 0 0 1 11.862 0A1.08 1.08 0 0 0 23 13a6 6 0 0 1 0 12h-3a1 1 0 0 0 0 2h3a8 8 0 0 0 .75-15.956z" />
+                                                <path d="M20.293 19.707a1 1 0 0 0 1.414-1.414l-5-5a1 1 0 0 0-1.414 0l-5 5a1 1 0 0 0 1.414 1.414L15 16.414V29a1 1 0 0 0 2 0V16.414z" />
+                                            </svg>
+                                            <h4 className="text-base font-semibold text-black">Drag and drop files here</h4>
+                                        </div>
+
+                                        <hr className="w-full border-gray-400 my-2" />
+
+                                        <div className="py-6">
+                                            <input type="file" id='uploadFile1' className="hidden" onChange={handleFileChange} />
+                                            <label htmlFor="uploadFile1"
+                                                className="block px-6 py-2.5 rounded text-white text-sm tracking-wider cursor-pointer font-semibold border-none outline-none bg-black hover:bg-gray-700">
+                                                Browse Files
+                                            </label>
+                                            {selectedFileName && (
+                                                <>
+                                                    <p className='text-sm text-slate-600 mt-2 font-medium'>
+                                                        Selected File: <span className="text-black">{selectedFileName}</span>
+                                                    </p>
+
+                                                    <button
+                                                        // onClick={handleSubmit}
+                                                        className="mt-4 px-6 py-2.5 rounded text-white text-sm font-semibold bg-black hover:bg-black-700 transition"
+                                                    >
+                                                        Submit
+                                                    </button>
+                                                </>
+                                            )}
+                                            <p className="text-xs text-slate-500 mt-4">CSV, XLS, XLSX are only allowed.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </DialogBody>
+                            <DialogFooter className="flex justify-between items-center">
+                                <Typography variant="sm" className="font-normal text-black opacity-80">
+                                    <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note: </b>
+                                    This importer will import the following fields:
+                                    <span className="text-black-600 italic">
+                                        Employee_Id, studentName, studentEmail, studentPhone, studentWhatsAppNumber, paymentId, amountPitched, amountPaid, domainOpted, paymentDate, lastDate, paymentStatus
+                                        <Link
+                                            to="/sample-data"
+                                            className="text-blue-900 font-bold underline ml-1"
+                                        >
+                                            Sample data
+                                        </Link>
+                                    </span>
+                                </Typography>
+                            </DialogFooter>
+                        </Dialog>
+                    </div>
+
+                    {/* Add Payment Form */}
+                    <div className="mt-1 pt-3 pb-4 z-10 px-4 rounded-border bg-transparent">
+                        <form
+                            onSubmit={handleSubmit(onSubmit)}>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            Employee Id:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <FaUserCheck className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <input
+                                            type="text"
+                                            placeholder='Enter Employee Id'
+                                            {...register("employeeId", { required: true, minLength: 3, maxLength: 30 })}
+                                            className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                            autocomplete="off"
+                                        />
+                                    </div>
+                                    {errors.employeeId && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" /> Employee Id is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            Student Name:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <FaUserCheck className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <input
+                                            type="text"
+                                            placeholder='Enter Student Name'
+                                            {...register("studentName", { required: true, minLength: 3, maxLength: 30 })}
+                                            className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                            autocomplete="off"
+                                        />
+                                    </div>
+                                    {errors.studentName && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" /> Student name is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            Student Email:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <MdEmail className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg bg-blue-gray-10 text-black" />
+                                        <input
+                                            placeholder='Enter Student Email'
+                                            type="email"
+                                            {...register("studentPersonalEmail", {
+                                                required: true,
+                                                pattern: /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/i,
+                                            })}
+                                            className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-red-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                            autocomplete="off"
+                                        />
+                                    </div>
+                                    {errors.studentPersonalEmail && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" />The email is required and must match the one used during registration
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            Contact Number:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <FaSquarePhone className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <input
+                                            placeholder='Enter Phone Number'
+                                            type="tel"
+                                            {...register("contactNumber", {
+                                                required: true,
+                                                pattern: /^[6-9]\d{9}$/,
+                                            })}
+                                            className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-red-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                            autocomplete="off"
+                                        />
+                                    </div>
+                                    {errors.contactNumber && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" /> Phone number must start with 6-9 and be 10 digits
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            WhatsApp Number:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <FaSquarePhone className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <input
+                                            placeholder='Enter WhatsApp Number'
+                                            type="tel"
+                                            {...register("whatsAppNumber", {
+                                                required: true,
+                                                pattern: /^[6-9]\d{9}$/,
+                                            })}
+                                            className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                            autocomplete="off"
+                                        />
+                                    </div>
+                                    {errors.whatsAppNumber && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" /> WhatsApp number must start with 6-9 and be 10 digits
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            Payment Date:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <FaRegCalendarCheck className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <input
+                                            placeholder='Enter Payment Date'
+                                            type="date"
+                                            {...register("PaymentDate", { required: true })}
+                                            className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-red-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                            autocomplete="off"
+                                        />
+                                    </div>
+                                    {errors.PaymentDate && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" />Payment date is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="lastDate">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1"
+                                        >Last Date:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <FaRegCalendarCheck className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <input
+                                            type="date"
+                                            {...register("lastDate", { required: true })}
+                                            className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                        />
+                                    </div>
+                                    {errors.lastDate && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" />Last date is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            PaymentId:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <TicketIcon className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <input
+                                            placeholder='Enter paymentId'
+                                            type="tel"
+                                            {...register("paymentId", { required: true, minLength: 3, maxLength: 70 })}
+                                            className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                            autocomplete="off"
+                                        />
+                                    </div>
+                                    {errors.paymentId && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" />paymentId is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            Domain Opted:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <BiSolidSelectMultiple className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <select {...register("domainOpted", { required: true })} className="w-full py-2.5 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}>
+                                            <option value="">Choose Domain</option>
+                                            <option value="Artificial Intelligence">Artificial Intelligence</option>
+                                            <option value="Machine Learning">Machine Learning</option>
+                                            <option value="Data Science">Data Science</option>
+                                            <option value="Web Development">Web Development</option>
+                                            <option value="JAVA">JAVA</option>
+                                            <option value="Cyber Security">Cyber Security</option>
+                                            <option value="Amazon Web Services">Amazon Web Services</option>
+                                            <option value="Python">Python</option>
+                                            <option value="Android Development">Android Development</option>
+                                            <option value="Stock Marketing">Stock Marketing</option>
+                                            <option value="Business Analytics">Business Analytics</option>
+                                            <option value="Very Large Scale Integration">Very Large Scale Integration</option>
+                                            <option value="NANO Science">NANO Science</option>
+                                            <option value="Bio-informatics">Bio-informatics</option>
+                                            <option value="Genetic Engineering">Genetic Engineering</option>
+                                            <option value="IoT-Robotics">IoT-Robotics</option>
+                                            <option value="Car Designing">Car Designing</option>
+                                            <option value="AutoCAD">AutoCAD</option>
+                                            <option value="Hybrid & Electric Vehicles">Hybrid & Electric Vehicles</option>
+                                            <option value="Finance">Finance</option>
+                                            <option value="Digital Marketing">Digital Marketing</option>
+                                            <option value="Construction Planning">Construction Planning</option>
+                                            <option value="Embedded Systems">Embedded Systems</option>
+                                            <option value="Human Resources">Human Resources</option>
+                                        </select>
+                                    </div>
+                                    {errors.domainOpted && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" />Domain is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            Amount Pitched:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <BiSolidSelectMultiple className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <select {...register("amountPitched", { required: true })} className="w-full py-2.5 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting} >
+                                            <option value="">Choose Amount</option>
+                                            <option value="2000">2000</option>
+                                            <option value="3000">3000</option>
+                                            <option value="3500">3500</option>
+                                            <option value="4000">4000</option>
+                                            <option value="4500">4500</option>
+                                            <option value="5000">5000</option>
+                                            <option value="5500">5500</option>
+                                            <option value="7000">7000</option>
+                                            <option value="7500">7500</option>
+                                        </select>
+                                    </div>
+                                    {errors.amountPitched && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" />Amount is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
+                                            Amount Paid:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <BiSolidSelectMultiple className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <select {...register("amountPaid", { required: true })}
+                                            className="w-full py-2.5 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                        >
+                                            <option value="">Choose Amount Paid</option>
+                                            <option value="1000">1000</option>
+                                            <option value="1199">1199</option>
+                                            <option value="1500">1500</option>
+                                            <option value="2000">2000</option>
+                                            <option value="3000">3000</option>
+                                            <option value="3500">3500</option>
+                                            <option value="4000">4000</option>
+                                            <option value="4500">4500</option>
+                                            <option value="5000">5000</option>
+                                            <option value="5500">5500</option>
+                                            <option value="7500">7500</option>
+                                        </select>
+                                    </div>
+                                    {errors.amountPaid && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" />Amount Paid is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="paymentStatus">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1"
+                                        >
+                                            Payment Status:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <BiSolidSelectMultiple className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <select
+                                            {...register("paymentStatus", { required: true })}
+                                            className="w-full py-2.5 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                        >
+                                            <option value="">Select Status</option>
+                                            <option value="Paid">Paid</option>
+                                            <option value="Not Interested">Not Interested</option>
+                                            <option value="No Response">No Response</option>
+                                            <option value="Refund">Refund</option>
+                                            <option value="More Time Req.">More Time Req.</option>
+                                            <option value="Wrong Pitch">Wrong Pitch</option>
+                                            <option value="Partial Payment">Partial Payment</option>
+                                            <option value="Spam">Spam</option>
+                                            <option value="College Issue">College Issue</option>
+                                            <option value="Demo">Demo</option>
+                                            <option value="Will Update">Will Update</option>
+                                            <option value="Other">Other</option>
+                                            <option value="No Update">No Update</option>
+                                        </select>
+                                    </div>
+                                    {errors.paymentStatus && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" />Payment status is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    {/* Store Employee ID and Name in hidden fields */}
+                                    <input
+                                        placeholder='Enter Employee Name'
+                                        {...register("employeeName")}
+                                        type="hidden"
+                                        name="employeeName"
+                                        value={employeeDetails.Employee_Name}
+                                    />
+                                </div>
+                            </div>
+                            <input type="submit" className={`bg-black text-white p-3 w-32 rounded-lg cursor-pointer ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""
+                                }`} value={isSubmitting ? "Submitting..." : "Submit"} />
+                        </form>
+                    </div>
+                </Card>
+            </div>
+        </>
+    )
+}
+
+
+export default SinglePayment

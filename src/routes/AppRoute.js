@@ -16,13 +16,14 @@ import team from '../All Components/Team Structure/OrgChart'
 import DPS from '../All Components/DpsForm';
 import AccessControl from '../All Components/Admin Access/AccessControl';
 import LeadAssign from '../All Components/Admin Access/LeadAssign';
-import LetsOnboard from '../All Components/Admin Access/LetsOnboard';
 import ExpenseTracker from '../All Components/Admin Access/ExpenseTracker';
 import PostNotify from '../All Components/Admin Access/PostNotify';
 import DirectPayments from '../All Components/DirectPayments';
 import LeadsList from '../All Components/LeadsList';
 import Page404 from '../All Components/Page404';
 import ProtectedRoute from './ProtectedRoute';
+import SinglePayment from '../All Components/Admin Access/Add Payment/SinglePayment';
+import BulkPayments from '../All Components/Admin Access/Add Payment/BulkPayments';
 
 // Role-based route configurations
 const ROUTE_ROLES = {
@@ -55,8 +56,9 @@ const ROUTES = {
     { path: "leadsassign", element: LeadAssign, roles: ROUTE_ROLES.ADMIN_ONLY },
     { path: "accesscontrol", element: AccessControl, roles: ROUTE_ROLES.ADMIN_ONLY },
     { path: "postnotification", element: PostNotify, roles: ROUTE_ROLES.ADMIN_ONLY },
-    { path: "onboard", element: LetsOnboard, roles: ROUTE_ROLES.ADMIN_ONLY },
-    { path: "expensetracker", element: ExpenseTracker, roles: ROUTE_ROLES.ADMIN_ONLY }
+    { path: "expensetracker", element: ExpenseTracker, roles: ROUTE_ROLES.ADMIN_ONLY },
+    { path: "singlepayment", element: SinglePayment, roles: ROUTE_ROLES.ADMIN_ONLY },
+    { path: "bulkPayments", element: BulkPayments, roles: ROUTE_ROLES.ADMIN_ONLY }
   ]
 };
 

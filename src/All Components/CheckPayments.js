@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import Typewriter from 'typewriter-effect';
 import LottieFile from "./LottieFile";
 import useSWR from 'swr';
-import LoginToastMessage from "./LoginToastMessage";
+import LoginToastMessage from "../All Components/utils/LoginToastMessage.js";
 import config from "../config.js";
 
 const CheckPayments = () => {

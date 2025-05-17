@@ -43,6 +43,8 @@ const AllPayments = () => {
   }, [dispatch]);
 
   const monthlySales = data?.monthlyCount || "Loading...";
+  console.log(monthlySales);
+  
   const totalObMonths = data?.totalMonths || [];
   const monthOptions = totalObMonths ? totalObMonths.map(month => ({ label: month, key: month })) : [];
 

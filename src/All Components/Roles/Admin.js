@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Accordion, AccordionBody, AccordionHeader, List, ListItem, ListItemPrefix, Typography } from '@material-tailwind/react'
-import { ChatBubbleLeftRightIcon, UserGroupIcon, LockClosedIcon, BriefcaseIcon, UserPlusIcon, ChevronUpDownIcon, ChevronDoubleRightIcon, CalendarDateRangeIcon, BanknotesIcon } from "@heroicons/react/24/solid";
+import { ChatBubbleLeftRightIcon, UserGroupIcon, LockClosedIcon, BriefcaseIcon, ChevronUpDownIcon, ChevronDoubleRightIcon, CalendarDateRangeIcon, BanknotesIcon, CurrencyRupeeIcon } from "@heroicons/react/24/solid";
 import { Link, useNavigate } from "react-router-dom";
 
 const Admin = () => {
@@ -58,11 +58,11 @@ const Admin = () => {
             </Accordion>
             <hr className="border-black-gray-50" />
 
-            <ListItem onClick={() => navigate("/onboard")} className="border-b-0 p-3 hover:bg-blue-gray-50">
+            <ListItem onClick={() => navigate("/singlepayment")} className="border-b-0 p-3 hover:bg-blue-gray-50">
                 <ListItemPrefix>
-                    <UserPlusIcon className="h-5 w-5 text-black" />
+                    <CurrencyRupeeIcon className="h-5 w-5 text-black" />
                 </ListItemPrefix>
-                Let's Onboard
+                Add Payment
             </ListItem>
 
             <ListItem onClick={() => navigate("/accesscontrol")} className="border-b-0 p-3 hover:bg-blue-gray-50">

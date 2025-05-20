@@ -9,7 +9,7 @@ export const toastConfig = {
         iconTheme: {
             primary: '#d32f2f',
             secondary: '#ffffff'
-        }
+        },
     },
     success: {
         style: {
@@ -21,6 +21,6 @@ export const toastConfig = {
         iconTheme: {
             primary: '#2e7d32',
             secondary: '#ffffff'
-        },
+        }
     },
 };

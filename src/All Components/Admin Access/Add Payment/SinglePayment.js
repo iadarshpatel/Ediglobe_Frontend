@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import LottieFile from '../../LottieFile';
 import config from '../../../config';
-import { Button, Card, Chip, Dialog, DialogBody, DialogFooter, DialogHeader, Typography } from '@material-tailwind/react';
+import { Button, Card, Dialog, DialogFooter, DialogHeader, Typography } from '@material-tailwind/react';
 import { useForm } from 'react-hook-form';
-import Typewriter from 'typewriter-effect';
 import { useDispatch, useSelector } from "react-redux";
 import { fetchEmployeesDetails } from '../../redux/slice/employeeSlice'
 import { MdEmail } from "react-icons/md";
@@ -16,12 +14,12 @@ import { TicketIcon } from '@heroicons/react/24/solid';
 import { toastConfig } from '../../utils/toastConfig';
 import { Toaster, toast } from 'react-hot-toast';
 import { Link } from "react-router-dom";
+import BulkUploadComponent from './bulkUploadComponent ';
 
 const SinglePayment = () => {
     const [paymentId, setPaymentId] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [dpsFormData, setDpsFormData] = useState(false);
-    const [selectedFileName, setSelectedFileName] = useState('');
 
     const [size, setSize] = useState(false);
 
@@ -36,22 +34,12 @@ const SinglePayment = () => {
         Employee_Name: ''
     });
 
-
-    const handleFileChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            setSelectedFileName(file.name);
-        }
-    };
-
     const handlePaymentIdChange = (e) => {
         setPaymentId(e.target.value);
         setIsLoading(false);
     };
-
-    const handleBulkImport = () => {
-        handleOpen("md");
-        setSelectedFileName("");
+    const openBulkImportDialog = () => {
+        handleOpen("xxl");
     }
 
     const CheckPaymentIdStatus = async () => {
@@ -137,7 +125,6 @@ const SinglePayment = () => {
     return (
         <>
             <div className="flex w-full h-full mt-1 opacity-1">
-                {/* <LottieFile /> */}
                 <Card className="h-full w-full mx-2 opacity-1 bg-custom shadow-none">
                     <Toaster position="bottom-right" reverseOrder={false} />
                     <div className="w-full flex flex-col sm:flex-row gap-2 mt-1 pt-3 z-10 px-4 rounded-border bg-transparent">
@@ -183,68 +170,31 @@ const SinglePayment = () => {
                                 <Button
                                     className="w-full md:w-auto bg-black text-white rounded-lg"
                                     type="button"
-                                    onClick={handleBulkImport}>
-                                    Import Bulk Payment
+                                    onClick={openBulkImportDialog}>
+                                    Add Bulk Payment
                                 </Button>
                                 <Button
                                     className="w-full md:w-auto bg-black text-white rounded-lg"
                                     type="button">
-                                    Import Bulk Payment
+                                    Update PostSales
                                 </Button>
                             </div>
                         </div>
-                        <Dialog open={size === "md"} size={size || "md"} handler={handleOpen}
+                        <Dialog open={size === "xxl"} size={size || "md"} handler={handleOpen}
                             className="h-3/4 overflow-y-auto m-2">
                             <DialogHeader className="text-center sm:text-left">
                                 <h1 className="flex">
                                     Bulk Upload Payment
                                 </h1>
                                 <div className="absolute right-4">
-                                    <Button className="bg-black w-auto py-4 px-4" onClick={() => handleOpen(null)}>
-                                        <span>Back To 🏠</span>
+                                    <Button className="bg-red-600 w-auto py-4 px-4 hover:bg-red-200" onClick={() => handleOpen(null)}>
+                                        <span>Cancel</span>
                                     </Button>
                                 </div>
-                            </DialogHeader>
-                            <DialogBody className='w-full p-3'>
-                                <div className="grid gap-12 max-w-3xl mx-auto">
-                                    <div htmlFor="uploadFile1"
-                                        className="bg-gray-100 text-center px-4 rounded w-full h-80 flex flex-col items-center justify-center cursor-pointer border-2 border-black border-dashed">
-                                        <div className="py-6">
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="w-10 mb-3 fill-gray-600 inline-block" viewBox="0 0 32 32">
-                                                <path d="M23.75 11.044a7.99 7.99 0 0 0-15.5-.009A8 8 0 0 0 9 27h3a1 1 0 0 0 0-2H9a6 6 0 0 1-.035-12 1.038 1.038 0 0 0 1.1-.854 5.991 5.991 0 0 1 11.862 0A1.08 1.08 0 0 0 23 13a6 6 0 0 1 0 12h-3a1 1 0 0 0 0 2h3a8 8 0 0 0 .75-15.956z" />
-                                                <path d="M20.293 19.707a1 1 0 0 0 1.414-1.414l-5-5a1 1 0 0 0-1.414 0l-5 5a1 1 0 0 0 1.414 1.414L15 16.414V29a1 1 0 0 0 2 0V16.414z" />
-                                            </svg>
-                                            <h4 className="text-base font-semibold text-black">Drag and drop files here</h4>
-                                        </div>
-
-                                        <hr className="w-full border-gray-400 my-2" />
-
-                                        <div className="py-6">
-                                            <input type="file" id='uploadFile1' className="hidden" onChange={handleFileChange} />
-                                            <label htmlFor="uploadFile1"
-                                                className="block px-6 py-2.5 rounded text-white text-sm tracking-wider cursor-pointer font-semibold border-none outline-none bg-black hover:bg-gray-700">
-                                                Browse Files
-                                            </label>
-                                            {selectedFileName && (
-                                                <>
-                                                    <p className='text-sm text-slate-600 mt-2 font-medium'>
-                                                        Selected File: <span className="text-black">{selectedFileName}</span>
-                                                    </p>
-
-                                                    <button
-                                                        // onClick={handleSubmit}
-                                                        className="mt-4 px-6 py-2.5 rounded text-white text-sm font-semibold bg-black hover:bg-black-700 transition"
-                                                    >
-                                                        Submit
-                                                    </button>
-                                                </>
-                                            )}
-                                            <p className="text-xs text-slate-500 mt-4">CSV, XLS, XLSX are only allowed.</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </DialogBody>
-                            <DialogFooter className="flex justify-between items-center">
+                            </DialogHeader> 
+                            <hr className="w-full border-gray-400 my-2" />
+                                <BulkUploadComponent/>
+                            <DialogFooter>
                                 <Typography variant="sm" className="font-normal text-black opacity-80">
                                     <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note: </b>
                                     This importer will import the following fields:

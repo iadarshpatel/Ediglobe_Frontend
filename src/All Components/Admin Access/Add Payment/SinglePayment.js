@@ -14,16 +14,19 @@ import { TicketIcon } from '@heroicons/react/24/solid';
 import { toastConfig } from '../../utils/toastConfig';
 import { Toaster, toast } from 'react-hot-toast';
 import { Link } from "react-router-dom";
-import BulkUploadComponent from './bulkUploadComponent ';
+import BulkStudentPayments from './bulkStudentPayments';
+import BulkPostPaymentUpdate from './bulkPostPaymentUpdates';
 
 const SinglePayment = () => {
     const [paymentId, setPaymentId] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [dpsFormData, setDpsFormData] = useState(false);
 
-    const [size, setSize] = useState(false);
+    const [bulkPaymentSize, setBulkPaymentSize] = useState(false);
+    const [postPaymentSize, setPostPaymentSize] = useState(false);
 
-    const handleOpen = (value) => setSize(value);
+    const handleOpenForBulkPayment = (value) => setBulkPaymentSize(value);
+    const handleOpenForPostPayment = (value) => setPostPaymentSize(value);
     const allDetails = useSelector(state => state.employeesDetails);
     const { Employee_Id, Employee_Name } = allDetails.data || {};
     const dispatch = useDispatch();
@@ -39,7 +42,10 @@ const SinglePayment = () => {
         setIsLoading(false);
     };
     const openBulkImportDialog = () => {
-        handleOpen("xxl");
+        handleOpenForBulkPayment("xxl");
+    }
+    const openBulkPostPayment = () => {
+        handleOpenForPostPayment("xxl");
     }
 
     const CheckPaymentIdStatus = async () => {
@@ -175,25 +181,62 @@ const SinglePayment = () => {
                                 </Button>
                                 <Button
                                     className="w-full md:w-auto bg-black text-white rounded-lg"
-                                    type="button">
+                                    type="button"
+                                    onClick={openBulkPostPayment}>
                                     Update PostSales
                                 </Button>
                             </div>
                         </div>
-                        <Dialog open={size === "xxl"} size={size || "md"} handler={handleOpen}
+                        <Dialog
+                            open={bulkPaymentSize === "xxl"}
+                            size={bulkPaymentSize}
+                            handler={handleOpenForBulkPayment}
                             className="h-3/4 overflow-y-auto m-2">
                             <DialogHeader className="text-center sm:text-left">
                                 <h1 className="flex">
                                     Bulk Upload Payment
                                 </h1>
                                 <div className="absolute right-4">
-                                    <Button className="bg-red-600 w-auto py-4 px-4 hover:bg-red-200" onClick={() => handleOpen(null)}>
+                                    <Button className="bg-red-600 w-auto py-4 px-4 hover:bg-red-200" onClick={() => handleOpenForBulkPayment(null)}>
                                         <span>Cancel</span>
                                     </Button>
                                 </div>
                             </DialogHeader> 
                             <hr className="w-full border-gray-400 my-2" />
-                                <BulkUploadComponent/>
+                            <BulkStudentPayments/>
+                            <DialogFooter>
+                                <Typography variant="sm" className="font-normal text-black opacity-80">
+                                    <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note: </b>
+                                    This importer will import the following fields:
+                                    <span className="text-black-600 italic">
+                                        Employee_Id, studentName, studentEmail, studentPhone, studentWhatsAppNumber, paymentId, amountPitched, amountPaid, domainOpted, paymentDate, lastDate, paymentStatus
+                                        <Link
+                                            to="/sample-data"
+                                            className="text-blue-900 font-bold underline ml-1"
+                                        >
+                                            Sample data
+                                        </Link>
+                                    </span>
+                                </Typography>
+                            </DialogFooter>
+                        </Dialog>
+                        <Dialog
+                            open={postPaymentSize === "xxl"}
+                            size={postPaymentSize}
+                            handler={handleOpenForPostPayment}
+                            className="h-3/4 overflow-y-auto m-2">
+                            <DialogHeader className="text-center sm:text-left">
+                                <h1 className="flex">
+                                    Upload Post Payment
+                                </h1>
+                                <div className="absolute right-4">
+                                    <Button className="bg-red-600 w-auto py-4 px-4 hover:bg-red-200" onClick={() => handleOpenForPostPayment(null)}>
+                                        <span>Cancel</span>
+                                    </Button>
+                                </div>
+                            </DialogHeader> 
+                            <hr className="w-full border-gray-400 my-2" />
+                            <BulkPostPaymentUpdate/>
                             <DialogFooter>
                                 <Typography variant="sm" className="font-normal text-black opacity-80">
                                     <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note: </b>

@@ -1,34 +1,38 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import { DialogBody } from '@material-tailwind/react';
-import config from '../../../config';
 import { Toaster, toast } from 'react-hot-toast';
 import Papa from 'papaparse';
 import { toastConfig } from '../../utils/toastConfig';
+import { bulkPostPaymentUpdate } from '../../api/bulkPaymentApi';
 
-const BulkUploadComponent = () => {
+const BulkPostPaymentUpdates = () => {
     const [isUploading, setIsUploading] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
     const [selectedFileName, setSelectedFileName] = useState("");
-    const [uploadStatus, setUploadStatus] = useState(null);
     const [previewData, setPreviewData] = useState([]);
     const [showUploadBox, setShowUploadBox] = useState(true);
     const [errorMessageBox, setErrorMessageBox] = useState([]);
-    const [successMessageBox, setSuccessMessageBox] = useState([])
+    const [successMessageBox, setSuccessMessageBox] = useState([]);
+    const [duplicatePaymentIds, setDuplicatePaymentIds] = useState(new Set());
 
     const handleFileChange = (e) => {
         const file = e.target.files[0];
         setSelectedFile(file);
         setSelectedFileName(file?.name || "");
-        setUploadStatus(null);
         setPreviewData([]);
-
+        setDuplicatePaymentIds(new Set());
+        
         if (file && file.type === 'text/csv') {
             Papa.parse(file, {
                 header: true,
                 skipEmptyLines: true,
                 complete: function (results) {
                     setPreviewData(results.data);
+                    const paymentIds = results.data
+                    .filter(row => row.paymentId !== null && row.paymentId !== undefined && row.paymentId !== "")
+                    .map(row => row.paymentId);
+                    const duplicates = paymentIds.filter((paymentId, index) => paymentIds.indexOf(paymentId) !== index);
+                    setDuplicatePaymentIds(new Set(duplicates));
                 },
             });
         } else {
@@ -41,25 +45,12 @@ const BulkUploadComponent = () => {
     }
 
     useEffect(() => {
-        if (uploadStatus) {
-            if (uploadStatus.type === 'success') {
-                setSuccessMessageBox(uploadStatus.message);
-                setSelectedFileName("");
-                setSelectedFile(null);
-            } else if (uploadStatus.type === 'error') {
-                setErrorMessageBox(uploadStatus.message);
-            }
-        }
-    }, [uploadStatus]);
-
-    useEffect(() => {
         if (previewData.length > 0) {
             setShowUploadBox(false);
             setSuccessMessageBox([]);
             setErrorMessageBox([]);
         }
     }, [previewData]);
-
 
     const handleBulkSubmit = async () => {
         if (!selectedFile) {
@@ -72,23 +63,16 @@ const BulkUploadComponent = () => {
         setIsUploading(true);
 
         try {
-            const response = await axios.post(`${config.hostedUrl}/payment/bulkUploadStudentPayments`,
-                formData,
-                {
-                    headers: {
-                        "Content-Type": "multipart/form-data"
-                    }
-                }
-            );
-            setUploadStatus({ type: "success", message: response.data.message });
+            const response = await bulkPostPaymentUpdate(formData);
+            setSuccessMessageBox(response.message);
             setPreviewData([]);
             setShowUploadBox(true);
             setSelectedFileName("");
             setSelectedFile(null);
         } catch (error) {
             const errorMessage =
-                error.response?.data?.message || "Something went wrong";
-            setUploadStatus({ type: "error", message: errorMessage });
+            error.response?.data?.message || "Something went wrong";
+            setErrorMessageBox(errorMessage);
             setPreviewData([]);
             setShowUploadBox(true);
             setSelectedFileName("");
@@ -200,12 +184,31 @@ const BulkUploadComponent = () => {
                                     disabled={isUploading || previewData.length === 0}
                                     className={`px-6 py-2.5 rounded text-white text-sm font-semibold transition ${isUploading || previewData.length === 0 ? "bg-gray-400 cursor-not-allowed" : "bg-black hover:bg-gray-700"}`}
                                 >
-                                    {isUploading ? (
-                                        <span className="flex items-center gap-2">
-                                            <svg className="animate-spin h-4 w-auto" viewBox="0 0 24 24">...</svg>
-                                            Submitting...
-                                        </span>
-                                    ) : "Submit"}
+                                    {isUploading || previewData.length === 0 ? (
+                                                <span className="flex items-center gap-2">
+                                                    <svg
+                                                        className="animate-spin h-4 w-4 text-white"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        fill="none"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <circle
+                                                            className="opacity-25"
+                                                            cx="12"
+                                                            cy="12"
+                                                            r="10"
+                                                            stroke="currentColor"
+                                                            strokeWidth="4"
+                                                        />
+                                                        <path
+                                                            className="opacity-75"
+                                                            fill="currentColor"
+                                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                                        />
+                                                    </svg>
+                                                    {isUploading ? "Submitting..." : "Loading..."}
+                                                </span>
+                                            ) : "Submit"}
                                 </button>
                             </div>
                         )}
@@ -216,7 +219,7 @@ const BulkUploadComponent = () => {
                                     <tr>
                                         {Object.keys(previewData[0]).map((header, index) =>
                                             index === 5 ? null : (
-                                                <th key={index} className="border px-3 py-2 text-left font-semibold">
+                                                <th key={index} className="border px-3 py-2 text-left font-semibold text-center align-middle">
                                                     {header}
                                                 </th>
                                             )
@@ -226,14 +229,20 @@ const BulkUploadComponent = () => {
                                 <tbody>
                                     {previewData.slice(0, 100).map((row, rowIndex) => (
                                         <tr key={rowIndex} className="even:bg-gray-50">
-                                            {Object.values(row).map((value, colIndex) => (
+                                            {Object.entries(row).map(([key, value], colIndex) => (
                                                 <td
                                                     key={colIndex}
                                                     className={`border px-3 py-1 text-xs text-center align-middle ${colIndex === 4 || colIndex === 5 ? 'block whitespace-normal' : ''}`}
                                                 >
-                                                    {value === null || value === undefined || value === ""
-                                                        ? <span className="text-red-500 font-bold">❌</span>
-                                                        : value}
+                                                    {value === null || value === undefined || value === "" ? (
+                                                        <span className="text-red-500 font-bold">❌</span>
+                                                    ) : key === 'paymentId' && duplicatePaymentIds.has(value) ? (
+                                                        <span className="text-red-500 line-through decoration-red-500 decoration-2">
+                                                            {value}
+                                                        </span>
+                                                    ) : (
+                                                        value
+                                                    )}
                                                 </td>
                                             ))}
                                         </tr>
@@ -242,6 +251,13 @@ const BulkUploadComponent = () => {
                             </table>
                             {previewData.length > 100 && (
                                 <p className="text-xs text-gray-500 p-2">Showing first 100 rows</p>
+                            )}
+                            {duplicatePaymentIds.size > 0 && (
+                                <div className="p-2 mt-1 bg-yellow-50 border-t border-yellow-200">
+                                    <p className="text-xs text-yellow-800">
+                                        ⚠️ Found {duplicatePaymentIds.size} duplicate payment ID(s). Please remove duplicates before submitting.
+                                    </p>
+                                </div>
                             )}
                         </div>
                     </>
@@ -271,10 +287,9 @@ const BulkUploadComponent = () => {
                     </div>
                 )}
 
-
             </DialogBody>
         </>
     );
 };
 
-export default BulkUploadComponent;
+export default BulkPostPaymentUpdates;

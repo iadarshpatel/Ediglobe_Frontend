@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import config from '../../../config';
+import { useEffect, useState } from 'react';
 import { Button, Card, Dialog, DialogFooter, DialogHeader, Typography } from '@material-tailwind/react';
 import { useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from "react-redux";
@@ -8,7 +7,6 @@ import { MdEmail } from "react-icons/md";
 import { FaUserCheck, FaSquarePhone, FaRegCalendarCheck } from "react-icons/fa6";
 import { BiSolidSelectMultiple } from "react-icons/bi";
 import { MdOutlineError } from "react-icons/md";
-import axios from 'axios';
 import { Hourglass } from 'react-loader-spinner';
 import { TicketIcon } from '@heroicons/react/24/solid';
 import { toastConfig } from '../../utils/toastConfig';
@@ -16,19 +14,25 @@ import { Toaster, toast } from 'react-hot-toast';
 import { Link } from "react-router-dom";
 import BulkStudentPayments from './bulkStudentPayments';
 import BulkPostPaymentUpdate from './bulkPostPaymentUpdates';
+import { addSinglePayment, checkPaymentStatus } from '../../api/bulkPaymentApi';
 
 const SinglePayment = () => {
     const [paymentId, setPaymentId] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const [dpsFormData, setDpsFormData] = useState(false);
-
     const [bulkPaymentSize, setBulkPaymentSize] = useState(false);
     const [postPaymentSize, setPostPaymentSize] = useState(false);
+    const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
+    const [selectedEmployeeName, setSelectedEmployeeName] = useState('');
 
     const handleOpenForBulkPayment = (value) => setBulkPaymentSize(value);
     const handleOpenForPostPayment = (value) => setPostPaymentSize(value);
+
+    const { allSelectedEmployee } = useSelector((state) => state.allEmployees);
+
     const allDetails = useSelector(state => state.employeesDetails);
+
     const { Employee_Id, Employee_Name } = allDetails.data || {};
+
     const dispatch = useDispatch();
     const { register, handleSubmit, setValue, reset, formState: { errors, isSubmitting } } = useForm();
 
@@ -47,28 +51,20 @@ const SinglePayment = () => {
     const openBulkPostPayment = () => {
         handleOpenForPostPayment("xxl");
     }
-
     const CheckPaymentIdStatus = async () => {
         try {
-            const token = localStorage.getItem("Access Token");
             if (!paymentId || paymentId.trim() === "") {
                 toast.error("PaymentId is invalid or blank", toastConfig.error);
                 return;
             }
             setIsLoading(true);
-            const response = await axios.get(`${config.hostedUrl}/payment/checkPaymentStatusById/${paymentId}`, {
-                headers: {
-                    Authorization: token,
-                }
-            });
-            if (response.data && response.data.success === true) {
-                toast.success("Payment Already Added", toastConfig.success)
+            const response = await checkPaymentStatus(paymentId);
+            if (response && response.success === true) {
+                toast.success("Payment Already Added", toastConfig.success);
                 setPaymentId("");
-                setIsLoading(false);
             } else {
                 toast.error("No data found.", toastConfig.error);
                 setPaymentId("");
-                setIsLoading(false);
             }
         } catch (error) {
             const errorMessage = error.response?.data?.message;
@@ -96,38 +92,70 @@ const SinglePayment = () => {
     }, [Employee_Id, Employee_Name, setValue]);
 
     const onSubmit = async (data) => {
-        const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-        const formattedDate = formatDateTime();
-        const dataWithDate = { ...data, DateOfDpsFilled: formattedDate };
-        await delay(4000);
+        const amountPending = data.amountPitched - data.amountPaid;
+        if (data.amountPaid > data.amountPitched) {
+            toast.error("Amount paid cannot be greater than amount pitched", toastConfig.error);
+            return;
+        }
+        const employeeDetails = {
+            Employee_Id: data.employeeId,
+            Employee_Name: data.employeeName
+        };
+
+        const paymentDetails = {
+            studentName: data.studentName,
+            studentEmail: data.studentPersonalEmail,
+            studentPhone: data.studentPhone,
+            studentWhatsAppNumber: data.studentWhatsAppNumber,
+            paymentId: data.paymentId,
+            amountPitched: data.amountPitched,
+            amountPaid: data.amountPaid,
+            domainOpted: data.domainOpted,
+            paymentDate: data.PaymentDate
+        };
+
+        const postPaymentDetails = {
+            amountPending: amountPending,
+            lastDate: data.lastDate,
+            paymentStatus: data.paymentStatus
+        };
+        const dataWithDate = {
+            employeeDetails,
+            paymentDetails,
+            postPaymentDetails,
+        };
         try {
-            const token = localStorage.getItem("Access Token");
-            const dpsFormDataSafe = dpsFormData || {};
-            const { studentPersonalEmail, domainOpted } = data;
-            if (studentPersonalEmail === dpsFormDataSafe.studentPersonalEmail &&
-                domainOpted === dpsFormDataSafe.domainOpted
-            ) {
-                toast.error("DPS data already exists for the provided email.", toastConfig.error);
-                return;
-            }
-            const response = await axios.post(`${config.hostedUrl}/dpsForm/dpsFormData`, dataWithDate, {
-                headers: {
-                    Authorization: token,
-                    "Content-Type": "application/json",
-                },
-            });
-            setDpsFormData(response.data);
-            toast.success("DPS data updated successfully!", toastConfig.success);
+            const response = await addSinglePayment(dataWithDate);
+            toast.success(response.message, toastConfig.success);
             reset();
-            window.location.reload();
+            setSelectedEmployeeId('');
+            setSelectedEmployeeName('');
         } catch (error) {
-            const errorMessage = error.response?.data?.error || 'Failed to update DPS data';
-            toast.error(errorMessage, toastConfig.error);
-        } finally {
-            setDpsFormData([]);
+            if (error.response?.status === 409) {
+                toast.error("This payment already exists. Please check the payment ID.", toastConfig.error);
+            } else {
+                const errorMessage = error.response?.data?.error || 'Failed to update payment data';
+                toast.error(errorMessage, toastConfig.error);
+            }
         }
     };
 
+    const handleEmployeeName = (e) => {
+        const selectedName = e.target.value;
+        const selectedEmployee = allSelectedEmployee.find(emp => emp.Employee_Name === selectedName);
+        setSelectedEmployeeId(selectedEmployee?.Employee_Id || '');
+        setSelectedEmployeeName(selectedEmployee?.Employee_Name || '')
+        setValue("employeeId", selectedEmployee?.Employee_Id || '');
+        setValue("employeeName", selectedEmployee?.Employee_Name);
+    }
+
+    const employeeEmojis = {
+        "Sales": "💼",
+        "Admin": "⚙️",
+        "Post Sales": "👨‍💻",
+        "Employee": "👨‍💻",
+        "Human Resource": "👥"
+    };
     return (
         <>
             <div className="flex w-full h-full mt-1 opacity-1">
@@ -201,9 +229,9 @@ const SinglePayment = () => {
                                         <span>Cancel</span>
                                     </Button>
                                 </div>
-                            </DialogHeader> 
+                            </DialogHeader>
                             <hr className="w-full border-gray-400 my-2" />
-                            <BulkStudentPayments/>
+                            <BulkStudentPayments />
                             <DialogFooter>
                                 <Typography variant="sm" className="font-normal text-black opacity-80">
                                     <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note: </b>
@@ -234,9 +262,9 @@ const SinglePayment = () => {
                                         <span>Cancel</span>
                                     </Button>
                                 </div>
-                            </DialogHeader> 
+                            </DialogHeader>
                             <hr className="w-full border-gray-400 my-2" />
-                            <BulkPostPaymentUpdate/>
+                            <BulkPostPaymentUpdate />
                             <DialogFooter>
                                 <Typography variant="sm" className="font-normal text-black opacity-80">
                                     <b style={{ color: "red", fontWeight: "bold", backgroundColor: "white" }}>Note: </b>
@@ -266,6 +294,41 @@ const SinglePayment = () => {
                                             variant="medium"
                                             color="blue-gray"
                                             className="block font-medium mb-1">
+                                            Employee Name:
+                                        </Typography>
+                                    </label>
+                                    <div className="relative">
+                                        <select
+                                            {...register("employeeName", { required: true })}
+                                            className="w-full py-2.5 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
+                                            disabled={isSubmitting}
+                                            value={selectedEmployeeName}
+                                            onChange={handleEmployeeName}
+                                        >
+                                            <option value="">👤Choose Employee</option>
+                                            {allSelectedEmployee?.map((employee, index) => (
+                                                <option
+                                                    key={index}
+                                                    value={employee.Employee_Name}
+                                                    className="hover:bg-gray-100 cursor-pointer"
+                                                >
+                                                    {employeeEmojis[employee.Role] || "👤"} {employee.Employee_Name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    {errors.employeeName && (
+                                        <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
+                                            <MdOutlineError className="w-4 h-4" />Name is required
+                                        </p>
+                                    )}
+                                </div>
+                                <div>
+                                    <label htmlFor="text">
+                                        <Typography
+                                            variant="medium"
+                                            color="blue-gray"
+                                            className="block font-medium mb-1">
                                             Employee Id:
                                         </Typography>
                                     </label>
@@ -277,7 +340,8 @@ const SinglePayment = () => {
                                             {...register("employeeId", { required: true, minLength: 3, maxLength: 30 })}
                                             className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
                                             disabled={isSubmitting}
-                                            autocomplete="off"
+                                            autoComplete="off"
+                                            value={selectedEmployeeId}
                                         />
                                     </div>
                                     {errors.employeeId && (
@@ -286,6 +350,7 @@ const SinglePayment = () => {
                                         </p>
                                     )}
                                 </div>
+
                                 <div>
                                     <label htmlFor="text">
                                         <Typography
@@ -296,10 +361,10 @@ const SinglePayment = () => {
                                         </Typography>
                                     </label>
                                     <div className="relative">
-                                        <FaUserCheck className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
+                                        <TicketIcon className="absolute left-2 top-1/2 transform -translate-y-1/2 h-7 w-7 p-1 rounded-lg text-black" />
                                         <input
-                                            type="text"
-                                            placeholder='Enter Student Name'
+                                            placeholder='Enter Student name'
+                                            type="tel"
                                             {...register("studentName", { required: true, minLength: 3, maxLength: 30 })}
                                             className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
                                             disabled={isSubmitting}
@@ -308,7 +373,7 @@ const SinglePayment = () => {
                                     </div>
                                     {errors.studentName && (
                                         <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
-                                            <MdOutlineError className="w-4 h-4" /> Student name is required
+                                            <MdOutlineError className="w-4 h-4" />Student name is required
                                         </p>
                                     )}
                                 </div>
@@ -355,7 +420,7 @@ const SinglePayment = () => {
                                         <input
                                             placeholder='Enter Phone Number'
                                             type="tel"
-                                            {...register("contactNumber", {
+                                            {...register("studentPhone", {
                                                 required: true,
                                                 pattern: /^[6-9]\d{9}$/,
                                             })}
@@ -364,7 +429,7 @@ const SinglePayment = () => {
                                             autocomplete="off"
                                         />
                                     </div>
-                                    {errors.contactNumber && (
+                                    {errors.studentPhone && (
                                         <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
                                             <MdOutlineError className="w-4 h-4" /> Phone number must start with 6-9 and be 10 digits
                                         </p>
@@ -384,7 +449,7 @@ const SinglePayment = () => {
                                         <input
                                             placeholder='Enter WhatsApp Number'
                                             type="tel"
-                                            {...register("whatsAppNumber", {
+                                            {...register("studentWhatsAppNumber", {
                                                 required: true,
                                                 pattern: /^[6-9]\d{9}$/,
                                             })}
@@ -393,7 +458,7 @@ const SinglePayment = () => {
                                             autocomplete="off"
                                         />
                                     </div>
-                                    {errors.whatsAppNumber && (
+                                    {errors.studentWhatsAppNumber && (
                                         <p className="text-red-500 text-xs mt-2 flex align-middle gap-1">
                                             <MdOutlineError className="w-4 h-4" /> WhatsApp number must start with 6-9 and be 10 digits
                                         </p>
@@ -431,7 +496,7 @@ const SinglePayment = () => {
                                             variant="medium"
                                             color="blue-gray"
                                             className="block font-medium mb-1"
-                                        >Last Date:
+                                        >Pending Payment Date:
                                         </Typography>
                                     </label>
                                     <div className="relative">
@@ -463,7 +528,7 @@ const SinglePayment = () => {
                                         <input
                                             placeholder='Enter paymentId'
                                             type="tel"
-                                            {...register("paymentId", { required: true, minLength: 3, maxLength: 70 })}
+                                            {...register("paymentId", { required: true, minLength: 10, maxLength: 40 })}
                                             className="w-full py-2 pl-10 pr-3 border rounded-md border-dashed border-gray-600 bg-white text-gray-900 ring-4 ring-transparent placeholder:text-gray-500 placeholder:opacity-100 focus:border-gray-500 focus:ring-gray-900/10"
                                             disabled={isSubmitting}
                                             autocomplete="off"
@@ -626,19 +691,9 @@ const SinglePayment = () => {
                                         </p>
                                     )}
                                 </div>
-                                <div>
-                                    {/* Store Employee ID and Name in hidden fields */}
-                                    <input
-                                        placeholder='Enter Employee Name'
-                                        {...register("employeeName")}
-                                        type="hidden"
-                                        name="employeeName"
-                                        value={employeeDetails.Employee_Name}
-                                    />
-                                </div>
                             </div>
                             <input type="submit" className={`bg-black text-white p-3 w-32 rounded-lg cursor-pointer ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""
-                                }`} value={isSubmitting ? "Submitting..." : "Submit"} />
+                                }`} value={isSubmitting ? "Adding..." : "Add Payment"} />
                         </form>
                     </div>
                 </Card>

@@ -4,6 +4,7 @@ import storage from 'redux-persist/lib/storage';
 import todoReducer from './slice/employeeSlice';
 import roleSlice from './slice/roles';
 import leadGenSlice from './slice/leadGenSlice';
+import allEmployeesSlice from './slice/allEmployeesSlice';
 
 const employeesDetailsPersistConfig = {
     key: 'employeesDetails',
@@ -15,18 +16,24 @@ const rolesPersistConfig = {
     storage,
 };
 
+const allEmployeesPersistConfig = {
+    key: 'allEmployees',
+    storage,
+}
+
 // Combine all reducers
 const rootReducer = combineReducers({
     employeesDetails: persistReducer(employeesDetailsPersistConfig, todoReducer),
     roles: persistReducer(rolesPersistConfig, roleSlice), 
     leadgenfromlp: leadGenSlice,
+    allEmployees: persistReducer(allEmployeesPersistConfig, allEmployeesSlice),
 });
 
 // Persist config for the root reducer (optional, if you want to persist the entire store)
 const rootPersistConfig = {
     key: 'root',
     storage,
-    whitelist: [], // Leave empty if you don't want to persist the entire store
+    whitelist: [], 
 };
 
 // Create the persisted root reducer
@@ -42,6 +49,7 @@ const store = configureStore({
             },
         }),
 });
+
 // Create the persistor
 const persistor = persistStore(store);
 

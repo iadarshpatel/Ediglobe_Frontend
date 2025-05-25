@@ -12,6 +12,7 @@ import './style.css';
 import { useDispatch, useSelector } from 'react-redux';
 import { setRole, setSelectedRole } from './redux/slice/roles.js';
 
+
 const Login = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -34,7 +35,7 @@ const Login = () => {
             const timeElapsed = currentTime - parseInt(loginTime, 10);
 
             if (timeElapsed >= logOutTimer) {
-                handleLogout(); // Auto logout if the time elapsed exceeds the logout timer
+                handleLogout();
             } else {
                 const timeRemaining = logOutTimer - timeElapsed;
                 setTimeout(handleLogout, timeRemaining);
@@ -117,6 +118,7 @@ const Login = () => {
         }
     };
 
+
     return (
         <div className='h-full p-4'>
             <section className="mt-12 h-full flex items-center">
@@ -126,6 +128,7 @@ const Login = () => {
                         <div className="w-full lg:w-1/2 flex justify-center items-center lg:mb-0">
                             {showAnimation && <Lottie options={defaultOptions} height={300} width={300} />}
                         </div>
+
                         {/* Login Form */}
                         <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start justify-center px-4 lg:px-8">
                             <img src={logo} alt="Logo" className="h-16 mb-4 self-center element-slide-in-up" />

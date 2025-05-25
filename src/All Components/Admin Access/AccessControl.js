@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import LottieFile from '../LottieFile.js';
-import { Button, Card, CardBody, Chip, Drawer, IconButton, Input, List, ListItem, Typography } from '@material-tailwind/react';
+import { Button, Card, CardBody, Drawer, IconButton, Input, List, ListItem, Typography } from '@material-tailwind/react';
 import config from '../../config.js';
 import { FaWhatsapp } from "react-icons/fa";
 import { MagnifyingGlassIcon, UserGroupIcon, Cog8ToothIcon, TrashIcon } from '@heroicons/react/24/solid';
 import axios from 'axios';
-import useSWR from 'swr';
 import { useDispatch, useSelector } from "react-redux";
 import { fetchEmployeesDetails } from "../redux/slice/employeeSlice.js";
 import { provideAccessControl, fetchAccessDetails } from '../api/accessControlApi.js';
+import { fetchBirthdays } from '../api/birthdayApi.js';
+import { setAllSelectedEmployee } from '../redux/slice/allEmployeesSlice.js';
 
 const TABLE_HEAD = ["Employee Id", "Name", "Access", "Phone", "Designation", "Employee Type", "DOJ", "Action"];
 
@@ -57,9 +58,12 @@ const AccessControl = () => {
   const [err, setErr] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [employeeRoles, setEmployeeRoles] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [employeeData, setEmployeeData] = useState([]);
+
+  const [error, setError] = useState(null);
 
   const dispatch = useDispatch();
-
   const allDetails = useSelector(state => state.employeesDetails);
   const { Employee_Id } = allDetails.data || {};
 
@@ -67,30 +71,48 @@ const AccessControl = () => {
   const closeDrawerRight = () => setOpenRight(false);
   const token = localStorage.getItem("Access Token");
 
+  // Fetch all employees data
+  const fetchAllEmployees = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const response = await fetchBirthdays();
+      setEmployeeData(response);
+      dispatch(setAllSelectedEmployee(response));
+    } catch (error) {
+      setError(error.message || 'Failed to fetch employees');
+      console.error("Error fetching employees:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    dispatch(fetchEmployeesDetails());
-    fetchEmployeeAccess(Employee_Id);
-  }, [dispatch]);
-
-  const fetcher = (url) =>
-    fetch(url, {
-      headers: {
-        Authorization: token,
-      },
-    }).then((res) => res.json());
-
-  const { data, error, isLoading } = useSWR(`${config.hostedUrl}/employee/allemployees`, fetcher);
-
+    const initializeData = async () => {
+      try {
+        await Promise.all([
+          dispatch(fetchEmployeesDetails()),
+          fetchAllEmployees(),
+          fetchEmployeeAccess(Employee_Id)
+        ]);
+      } catch (error) {
+        console.error("Error initializing data:", error);
+      }
+    };
+    initializeData();
+  }, [dispatch, Employee_Id]);
 
   const fetchAccessControl = useCallback(async () => {
     try {
       const response = await provideAccessControl();
+      console.log(response.data);
+
       setAccessGrantedFor(response.data);
     } catch (error) {
-      console.log(error);
+      console.error("Error fetching access control:", error);
+      setErr("Failed to fetch access control data");
     }
-  }, [provideAccessControl]);
+  }, []);
 
   const fetchEmployeeAccess = useCallback(async (Employee_Id) => {
     if (!Employee_Id) return;
@@ -98,35 +120,36 @@ const AccessControl = () => {
       const response = await fetchAccessDetails(Employee_Id);
       setAccessDetails(response.data);
     } catch (error) {
-      console.log(error);
+      console.error("Error fetching employee access:", error);
+      setErr("Failed to fetch employee access details");
     }
-  }, [fetchAccessDetails]);
-
+  }, []);
 
   useEffect(() => {
     if (accessGrantedFor?.length > 0) {
-      const roles = accessGrantedFor
-        .filter((entry) => entry.employeeIds.includes(selectedEmployee?.Employee_Id))
+      const roles = accessGrantedFor?.filter((entry) => entry.employeeIds.includes(selectedEmployee?.Employee_Id))
         .map((entry) => entry.role);
       setEmployeeRoles(roles);
     }
-  }, [accessGrantedFor, selectedEmployee?.Employee_Id, fetchEmployeeAccess]);
+  }, [accessGrantedFor, selectedEmployee?.Employee_Id]);
 
-
-  const handleEmployeeClick = (employee) => {
-    fetchAccessControl();
-    setSelectedEmployee(employee);
-    openDrawerRight();
+  const handleEmployeeClick = async (employee) => {
+    try {
+      await fetchAccessControl();
+      setSelectedEmployee(employee);
+      openDrawerRight();
+    } catch (error) {
+      console.error("Error handling employee click:", error);
+    }
   };
 
   const handleSearchChange = (event) => {
     setSearchQuery(event.target.value.toLowerCase());
   };
 
-  const filteredData = data ? data?.filter((employee) =>
+  const filteredData = employeeData?.filter((employee) =>
     employee.Employee_Name.toLowerCase().includes(searchQuery.toLowerCase())
-  ) : [];
-
+  );
 
   const grantAccess = async () => {
     if (!selectedRole) {
@@ -140,13 +163,14 @@ const AccessControl = () => {
     const roleToSave = {
       "Employee_Id": selectedEmployee.Employee_Id,
       "role": selectedRole
-    }
+    };
 
     if (roleToSave.Employee_Id === Employee_Id) {
-      alert("You can't grant access to yourself");
+      setErr("You can't grant access to yourself");
       setSelectedRole('');
       return;
     }
+
     try {
       const response = await axios.post(`${config.hostedUrl}/accesscontrol`, roleToSave, {
         headers: {
@@ -154,27 +178,32 @@ const AccessControl = () => {
           'Content-Type': 'application/json'
         }
       });
-      alert("Submit successfully", response.status);
-      closeDrawerRight();
-      setSelectedRole('');
-      setErr("");
+
+      if (response.status === 200) {
+        await fetchAccessControl();
+        closeDrawerRight();
+        setSelectedRole('');
+        setErr("");
+      }
     } catch (error) {
-      const errorMessage = error.response.data.message;
-      console.log(errorMessage);
+      const errorMessage = error.response?.data?.message || "Failed to grant access";
+      setErr(errorMessage);
+      console.error("Error granting access:", error);
     }
-  }
+  };
 
   const handleDelete = async (role) => {
     setSelectedRoleDelete(role);
     const employeeId = selectedEmployee?.Employee_Id?.trim();
+
     try {
       if (!employeeId || !role) {
-        alert("Employee ID and Role are required to proceed.");
+        setErr("Employee ID and Role are required to proceed.");
         return;
       }
 
       if (employeeId === Employee_Id) {
-        alert("You can't delete your own access.");
+        setErr("You can't delete your own access.");
         setSelectedRole('');
         return;
       }
@@ -192,12 +221,15 @@ const AccessControl = () => {
           }
         }
       );
-      alert(response.data.message, selectedRoleForDelete);
-      closeDrawerRight();
+
+      if (response.status === 200) {
+        await fetchAccessControl();
+        closeDrawerRight();
+      }
     } catch (error) {
-      console.error("Error deleting access control:", error);
       const errorMsg = error.response?.data?.message || "An error occurred. Please try again.";
-      alert(errorMsg); // Show error message
+      setErr(errorMsg);
+      console.error("Error deleting access control:", error);
     }
   };
 
@@ -215,7 +247,7 @@ const AccessControl = () => {
                     color="blue-gray"
                     className="flex items-center justify-center whitespace-nowrap font-bold"
                   >
-                    Total Employees<UserGroupIcon className="w-8 h-8 ml-2" />: {data?.length}
+                    Total Employees<UserGroupIcon className="w-8 h-8 ml-2" />: {employeeData?.length}
                   </Typography>
                   <div className="w-full md:w-72">
                     <Input
@@ -247,9 +279,13 @@ const AccessControl = () => {
                   <tbody>
                     {isLoading ? (
                       <SkeletonRow count={20} />
-                    ) : filteredData.length || accessDetails?.length > 0 ? (
+                    ) : filteredData?.length > 0 ? (
                       filteredData.map((employee) => (
-                        <tr key={employee.id} className="border-t border-b border-gray-300 hover:bg-gray-100">
+                        <tr
+                          key={employee.id}
+                          className="border-t border-b border-gray-300 hover:bg-gray-100 cursor-pointer"
+                          onClick={() => handleEmployeeClick(employee)}  // Add this line
+                        >
                           <td className="p-3">
                             <Typography variant="small" color='blue-gray' className="font-normal text-base">
                               {employee.Employee_Id}
@@ -273,6 +309,7 @@ const AccessControl = () => {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-green-400 hover:text-green-700"
+                                  onClick={(e) => e.stopPropagation()} // Prevent drawer from opening when clicking WhatsApp
                                 >
                                   <FaWhatsapp className="w-6 h-6" />
                                 </a>
@@ -298,17 +335,23 @@ const AccessControl = () => {
                             </Typography>
                           </td>
                           <td className="p-3">
-                            <Typography variant="small" className="font-normal cursor-pointer">
+                            <Typography variant="small" className="font-normal">
                               <Cog8ToothIcon
                                 className='w-6 h-6 text-gray-500 hover:text-black'
-                                onClick={() => handleEmployeeClick(employee)} />
+                                onClick={(e) => {
+                                  e.stopPropagation(); // Prevent drawer from opening when clicking the icon
+                                  handleEmployeeClick(employee);
+                                }}
+                              />
                             </Typography>
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={TABLE_HEAD.length} className="text-center p-4 text-sm">Error in loading data</td>
+                        <td colSpan={TABLE_HEAD?.length} className="text-center p-4 text-sm">
+                          {error ? `Error: ${error}` : "No employees found"}
+                        </td>
                       </tr>
                     )}
                   </tbody>
@@ -440,7 +483,7 @@ const AccessControl = () => {
                       Provided Access: 🔓
                     </Typography>
                     <div className="p-2 rounded-xl border border-gray-300 border-b-0 custom-shadow">
-                      {employeeRoles.length > 0 ? (
+                      {employeeRoles?.length > 0 ? (
                         employeeRoles.map((role, index) => (
                           <div className='py-1' key={index}>
                             <Typography color="black" className="font-bold text-md flex items-center">
@@ -461,10 +504,8 @@ const AccessControl = () => {
                     </div>
                   </div>
                 </Drawer>
-
               </div>
             </CardBody>
-
           </div>
         </Card>
       </div>

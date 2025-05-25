@@ -14,7 +14,7 @@ const BulkStudentPayments = () => {
     const [errorMessageBox, setErrorMessageBox] = useState([]);
     const [successMessageBox, setSuccessMessageBox] = useState([])
     const [duplicatePaymentIds, setDuplicatePaymentIds] = useState(new Set());
-    
+
     const handleFileChange = (e) => {
         const file = e.target.files[0];
         setSelectedFile(file);
@@ -71,7 +71,7 @@ const BulkStudentPayments = () => {
             setSelectedFile(null);
         } catch (error) {
             const errorMessage =
-            error.response?.data?.message || "Something went wrong";
+                error.response?.data?.message || "Something went wrong";
             setErrorMessageBox(errorMessage);
             setPreviewData([]);
             setShowUploadBox(true);
@@ -180,9 +180,9 @@ const BulkStudentPayments = () => {
                                                             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                                                         />
                                                     </svg>
-                                                    {isUploading ? "Submitting..." : "Loading..."}
+                                                    {isUploading ? "Adding..." : "Loading..."}
                                                 </span>
-                                            ) : "Submit"}
+                                            ) : "Add Payment"}
                                         </button>
                                     </>
                                 )}
@@ -232,9 +232,9 @@ const BulkStudentPayments = () => {
                                                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                                                 />
                                             </svg>
-                                            {isUploading ? "Submitting..." : "Loading..."}
+                                            {isUploading ? "Adding..." : "Loading..."}
                                         </span>
-                                    ) : "Submit"}
+                                    ) : "Add Payment"}
                                 </button>
                             </div>
                         )}

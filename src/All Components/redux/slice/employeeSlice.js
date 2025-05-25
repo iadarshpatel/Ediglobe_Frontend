@@ -6,9 +6,12 @@ import config from "../../../config.js";
 export const fetchEmployeesDetails = createAsyncThunk('fetchEmployeesDetails', async () => {
     const token = localStorage.getItem("Access Token")
     const storedEmployeeId = localStorage.getItem('employeeId');
-    const response = await axios.get(`${config.hostedUrl}/employee/employees/${storedEmployeeId}`,{headers: {
-        Authorization: token
-    }});
+    const response = await axios.get(`${config.hostedUrl}/employee/employees/${storedEmployeeId}`, {
+        headers:
+        {
+            Authorization: token
+        }
+    });
     return response.data;
 })
 

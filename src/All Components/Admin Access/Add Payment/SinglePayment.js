@@ -230,7 +230,7 @@ const SinglePayment = () => {
                                     </Button>
                                 </div>
                             </DialogHeader>
-                            <hr className="w-full border-gray-400 my-2" />
+                            <hr className="w-full border-gray-400" />
                             <BulkStudentPayments />
                             <DialogFooter>
                                 <Typography variant="sm" className="font-normal text-black opacity-80">

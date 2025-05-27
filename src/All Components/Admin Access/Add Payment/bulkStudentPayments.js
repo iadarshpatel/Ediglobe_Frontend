@@ -86,30 +86,29 @@ const BulkStudentPayments = () => {
         <>
             <Toaster position="bottom-right" reverseOrder={false} />
             <DialogBody className='p-3'>
-                <button
-                    onClick={toggleUploadBox}
-                    disabled={isUploading}
-                    className={`mb-4 px-5 py-3 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-2
+                <div className={`w-full ${showUploadBox ? '' : 'flex justify-center'}`}>
+                    <button
+                        onClick={toggleUploadBox}
+                        disabled={isUploading}
+                        className={`mb-4 px-5 py-3 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-2
                         ${isUploading ? 'bg-gray-400 cursor-not-allowed' : 'bg-black text-white hover:bg-gray-800'}
-                        shadow-md hover:shadow-lg`}
-                >
-                    <svg
-                        className={`w-4 h-4 transition-transform duration-300 ${showUploadBox ? 'rotate-180' : 'rotate-0'}`}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
-                    >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                    </svg>
-                    {showUploadBox ? "Hide Upload Box" : "Show Upload Box"}
-                </button>
+                        shadow-md hover:shadow-lg`}>
+                        <svg
+                            className={`w-4 h-4 transition-transform duration-300 ${showUploadBox ? 'rotate-180' : 'rotate-0'}`}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            viewBox="0 0 24 24"
+                        >
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                        {showUploadBox ? "Hide Upload Box" : "Show Upload Box"}
+                    </button>
+                </div>
 
                 {showUploadBox && (
                     <div className="grid gap-12 max-w-lg mx-auto">
-                        <div
-                            htmlFor="uploadFile1"
-                            className="bg-gray-100 text-center px-4 rounded w-full h-80 flex flex-col items-center justify-center cursor-pointer border-2 border-black border-dashed"
+                        <div htmlFor="uploadFile1" className="bg-gray-100 text-center px-4 rounded w-full h-80 flex flex-col items-center justify-center cursor-pointer border-2 border-black border-dashed"
                         >
                             <div className="py-6">
                                 <svg
@@ -148,7 +147,6 @@ const BulkStudentPayments = () => {
                                         <p className="text-sm text-slate-600 mt-2 font-medium">
                                             Selected File: <span className="text-black">{selectedFileName}</span>
                                         </p>
-
                                         <button
                                             onClick={handleBulkSubmit}
                                             disabled={isUploading || previewData.length === 0}
@@ -197,15 +195,15 @@ const BulkStudentPayments = () => {
                 {previewData.length > 0 && (
                     <>
                         {!showUploadBox && (
-                            <div className="flex justify-between items-center">
+                            <div className="flex justify-center items-center justify-between">
                                 <p className="text-md text-slate-600 font-bold">
                                     Total payments count: <span className="text-black">{previewData.length}</span>
                                 </p>
                                 <button
                                     onClick={handleBulkSubmit}
                                     disabled={isUploading || previewData.length === 0}
-                                    className={`mt-4 px-6 py-2.5 rounded text-white text-sm font-semibold transition 
-                                                    ${isUploading || previewData.length === 0
+                                    className={`px-6 py-2.5 rounded text-white text-sm font-semibold transition 
+                                    ${isUploading || previewData.length === 0
                                             ? "bg-gray-400 cursor-not-allowed"
                                             : "bg-black hover:bg-gray-700"
                                         }`}
@@ -234,14 +232,15 @@ const BulkStudentPayments = () => {
                                             </svg>
                                             {isUploading ? "Adding..." : "Loading..."}
                                         </span>
-                                    ) : "Add Payment"}
+                                    ) : "Add Payment"
+                                    }
                                 </button>
                             </div>
                         )}
 
-                        <div className="mt-4 max-h-auto border-1 rounded bg-white text-sm">
+                        <div className="mt-2 max-h-[500px] overflow-y-scroll border-1 rounded bg-white text-sm">
                             <table className="min-w-full table-auto border-collapse">
-                                <thead className="bg-gray-100">
+                                <thead className="bg-gray-100 sticky top-0">
                                     <tr>
                                         {Object.keys(previewData[0]).map((header, index) =>
                                             index === 5 ? null : (
@@ -275,17 +274,17 @@ const BulkStudentPayments = () => {
                                     ))}
                                 </tbody>
                             </table>
-                            {previewData.length > 100 && (
-                                <p className="text-xs text-gray-500 p-2">Showing first 100 rows</p>
-                            )}
-                            {duplicatePaymentIds.size > 0 && (
-                                <div className="p-2 mt-1 bg-yellow-50 border-t border-yellow-200">
+                        </div>
+                        {previewData.length > 100 && (
+                            <p className="text-xs text-black-700 p-2">Showing first 100 rows</p>
+                        )}
+                        {duplicatePaymentIds.size > 0 && (
+                                <div className="p-2 bg-yellow-50 border-t border-yellow-200">
                                     <p className="text-xs text-yellow-800">
                                         ⚠️ Found {duplicatePaymentIds.size} duplicate payment ID(s). Please remove duplicates before submitting.
                                     </p>
                                 </div>
                             )}
-                        </div>
                     </>
                 )}
 

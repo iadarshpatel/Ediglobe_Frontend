@@ -21,7 +21,7 @@ const BulkPostPaymentUpdates = () => {
         setSelectedFileName(file?.name || "");
         setPreviewData([]);
         setDuplicatePaymentIds(new Set());
-        
+
         if (file && file.type === 'text/csv') {
             Papa.parse(file, {
                 header: true,
@@ -29,8 +29,8 @@ const BulkPostPaymentUpdates = () => {
                 complete: function (results) {
                     setPreviewData(results.data);
                     const paymentIds = results.data
-                    .filter(row => row.paymentId !== null && row.paymentId !== undefined && row.paymentId !== "")
-                    .map(row => row.paymentId);
+                        .filter(row => row.paymentId !== null && row.paymentId !== undefined && row.paymentId !== "")
+                        .map(row => row.paymentId);
                     const duplicates = paymentIds.filter((paymentId, index) => paymentIds.indexOf(paymentId) !== index);
                     setDuplicatePaymentIds(new Set(duplicates));
                 },
@@ -71,7 +71,7 @@ const BulkPostPaymentUpdates = () => {
             setSelectedFile(null);
         } catch (error) {
             const errorMessage =
-            error.response?.data?.message || "Something went wrong";
+                error.response?.data?.message || "Something went wrong";
             setErrorMessageBox(errorMessage);
             setPreviewData([]);
             setShowUploadBox(true);
@@ -86,25 +86,26 @@ const BulkPostPaymentUpdates = () => {
         <>
             <Toaster position="bottom-right" reverseOrder={false} />
             <DialogBody className='p-3'>
-                <button
-                    onClick={toggleUploadBox}
-                    disabled={isUploading}
-                    className={`mb-4 px-5 py-3 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-2
+                <div className={`w-full ${showUploadBox ? '' : 'flex justify-center'}`}>
+                    <button
+                        onClick={toggleUploadBox}
+                        disabled={isUploading}
+                        className={`mb-4 px-5 py-3 rounded-lg text-sm font-semibold transition-all duration-300 flex items-center gap-2
                         ${isUploading ? 'bg-gray-400 cursor-not-allowed' : 'bg-black text-white hover:bg-gray-800'}
                         shadow-md hover:shadow-lg`}
-                >
-                    <svg
-                        className={`w-4 h-4 transition-transform duration-300 ${showUploadBox ? 'rotate-180' : 'rotate-0'}`}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        viewBox="0 0 24 24"
                     >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                    </svg>
-                    {showUploadBox ? "Hide Upload Box" : "Show Upload Box"}
-                </button>
-
+                        <svg
+                            className={`w-4 h-4 transition-transform duration-300 ${showUploadBox ? 'rotate-180' : 'rotate-0'}`}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            viewBox="0 0 24 24"
+                        >
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                        {showUploadBox ? "Hide Upload Box" : "Show Upload Box"}
+                    </button>
+                </div>
                 {showUploadBox && (
                     <div className="grid gap-12 max-w-lg mx-auto">
                         <div
@@ -185,37 +186,37 @@ const BulkPostPaymentUpdates = () => {
                                     className={`px-6 py-2.5 rounded text-white text-sm font-semibold transition ${isUploading || previewData.length === 0 ? "bg-gray-400 cursor-not-allowed" : "bg-black hover:bg-gray-700"}`}
                                 >
                                     {isUploading || previewData.length === 0 ? (
-                                                <span className="flex items-center gap-2">
-                                                    <svg
-                                                        className="animate-spin h-4 w-4 text-white"
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        fill="none"
-                                                        viewBox="0 0 24 24"
-                                                    >
-                                                        <circle
-                                                            className="opacity-25"
-                                                            cx="12"
-                                                            cy="12"
-                                                            r="10"
-                                                            stroke="currentColor"
-                                                            strokeWidth="4"
-                                                        />
-                                                        <path
-                                                            className="opacity-75"
-                                                            fill="currentColor"
-                                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                                        />
-                                                    </svg>
-                                                    {isUploading ? "Submitting..." : "Loading..."}
-                                                </span>
-                                            ) : "Submit"}
+                                        <span className="flex items-center gap-2">
+                                            <svg
+                                                className="animate-spin h-4 w-4 text-white"
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <circle
+                                                    className="opacity-25"
+                                                    cx="12"
+                                                    cy="12"
+                                                    r="10"
+                                                    stroke="currentColor"
+                                                    strokeWidth="4"
+                                                />
+                                                <path
+                                                    className="opacity-75"
+                                                    fill="currentColor"
+                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                                />
+                                            </svg>
+                                            {isUploading ? "Submitting..." : "Loading..."}
+                                        </span>
+                                    ) : "Submit"}
                                 </button>
                             </div>
                         )}
 
-                        <div className="mt-4 max-h-auto border-1 rounded bg-white text-sm">
+                        <div className="mt-2 max-h-[500px] overflow-y-scroll border-1 rounded bg-white text-sm">
                             <table className="min-w-full table-auto border-collapse">
-                                <thead className="bg-gray-100">
+                                <thead className="bg-gray-100 sticky top-0">
                                     <tr>
                                         {Object.keys(previewData[0]).map((header, index) =>
                                             index === 5 ? null : (
@@ -249,17 +250,17 @@ const BulkPostPaymentUpdates = () => {
                                     ))}
                                 </tbody>
                             </table>
-                            {previewData.length > 100 && (
-                                <p className="text-xs text-gray-500 p-2">Showing first 100 rows</p>
-                            )}
-                            {duplicatePaymentIds.size > 0 && (
-                                <div className="p-2 mt-1 bg-yellow-50 border-t border-yellow-200">
-                                    <p className="text-xs text-yellow-800">
-                                        ⚠️ Found {duplicatePaymentIds.size} duplicate payment ID(s). Please remove duplicates before submitting.
-                                    </p>
-                                </div>
-                            )}
                         </div>
+                        {duplicatePaymentIds.size > 0 && (
+                            <div className="p-2 mt-1 bg-yellow-50 border-t border-yellow-200">
+                                <p className="text-xs text-yellow-800">
+                                    ⚠️ Found {duplicatePaymentIds.size} duplicate payment ID(s). Please remove duplicates before submitting.
+                                </p>
+                            </div>
+                        )}
+                        {previewData.length > 100 && (
+                            <p className="text-xs text-black-700 p-2">Showing first 100 rows</p>
+                        )}
                     </>
                 )}
 

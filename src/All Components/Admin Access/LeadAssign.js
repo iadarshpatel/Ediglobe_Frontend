@@ -8,7 +8,7 @@ const LeadAssign = () => {
         <div className="flex w-full h-full mt-1 opacity-1">
         <LottieFile />
         <Card className="h-full w-full mx-2 opacity-1 bg-custom shadow-none">
-          <h1>Lead Assign</h1>
+          <h1>Lead Assignasa</h1>
         </Card>
         </div>
     </>

@@ -172,7 +172,7 @@ const AccessControl = () => {
     }
 
     try {
-      const response = await axios.post(`${config.hostedUrl}/accesscontrol`, roleToSave, {
+      const response = await axios.post(`${config.hostedUrl}/accesscontrol/grantrole`, roleToSave, {
         headers: {
           'Authorization': token,
           'Content-Type': 'application/json'

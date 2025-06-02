@@ -21,3 +21,4 @@ export const fetchAccessDetails = async (Employee_Id) => {
     });
     return response;
 };
+
